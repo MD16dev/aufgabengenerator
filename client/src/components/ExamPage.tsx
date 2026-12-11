@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square } from 'lucide-react';
+import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square, Printer } from 'lucide-react';
 import { API_BASE } from '../config';
 import type { UserProfile, TaskData } from '../types';
 import { GenericTaskRunner } from './GenericTaskRunner';
@@ -81,8 +81,8 @@ export const ExamPage: React.FC<ExamPageProps> = ({ user, onOpenAuth }) => {
 
   if (!user) {
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center animate-fadeIn">
-        <div className="glass-panel rounded-3xl p-8 md:p-12 relative overflow-hidden">
+      <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center animate-fadeIn" id="exam-page-root">
+        <div className="glass-panel rounded-2xl p-8 md:p-12 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
           <FileText className="w-14 h-14 text-purple-500 mx-auto mb-5" />
           <h2 className="text-2xl font-bold font-display text-theme-primary mb-3">Prüfungsmodus</h2>
@@ -92,7 +92,7 @@ export const ExamPage: React.FC<ExamPageProps> = ({ user, onOpenAuth }) => {
           </p>
           <button
             onClick={onOpenAuth}
-            className="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
+            className="px-6 py-3 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
           >
             Jetzt anmelden
           </button>
@@ -197,7 +197,7 @@ const ExamLobby: React.FC<ExamLobbyProps> = ({ onStart, onShowLeaderboard }) => 
   };
 
   return (
-    <div className="animate-fadeIn">
+    <div className="animate-fadeIn" id="exam-page-root">
       <div className="text-center mb-8">
         <FileText className="w-12 h-12 text-purple-500 mx-auto mb-3" />
         <h1 className="text-3xl font-bold font-display text-theme-primary">Prüfungsmodus</h1>
@@ -206,7 +206,7 @@ const ExamLobby: React.FC<ExamLobbyProps> = ({ onStart, onShowLeaderboard }) => 
         </p>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 md:p-8 mb-6 relative overflow-hidden">
+      <div className="glass-panel rounded-2xl p-6 md:p-8 mb-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
         <h2 className="text-lg font-bold text-theme-primary mb-4">Modul wählen</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -237,7 +237,7 @@ const ExamLobby: React.FC<ExamLobbyProps> = ({ onStart, onShowLeaderboard }) => 
         </div>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 md:p-8 mb-6">
+      <div className="glass-panel rounded-2xl p-6 md:p-8 mb-6">
         <h2 className="text-lg font-bold text-theme-primary mb-4 flex items-center gap-2">
           <Clock className="w-5 h-5 text-purple-500" /> Prüfungsdauer: {durationMin} Min
         </h2>
@@ -268,13 +268,13 @@ const ExamLobby: React.FC<ExamLobbyProps> = ({ onStart, onShowLeaderboard }) => 
         <button
           onClick={handleStart}
           disabled={loading}
-          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
         >
           <Play className="w-5 h-5" /> {loading ? 'Prüfung wird erstellt…' : 'Prüfung starten'}
         </button>
         <button
           onClick={onShowLeaderboard}
-          className="flex items-center justify-center gap-2 px-6 py-3.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          className="flex items-center justify-center gap-2 px-6 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
         >
           <Trophy className="w-5 h-5" /> Bestenliste ansehen
         </button>
@@ -464,8 +464,8 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
 
   if (!tasksReady) {
     return (
-      <div className="animate-fadeIn">
-        <div className="glass-panel rounded-3xl p-8 text-center">
+      <div className="animate-fadeIn" id="exam-page-root">
+        <div className="glass-panel rounded-2xl p-8 text-center">
           <Clock className="w-8 h-8 text-purple-500 animate-spin mx-auto" />
           <p className="text-theme-muted text-sm mt-3">Aufgaben werden geladen…</p>
         </div>
@@ -474,7 +474,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
   }
 
   return (
-    <div className="animate-fadeIn">
+    <div className="animate-fadeIn" id="exam-page-root">
       <div className="sticky top-20 z-30 mb-6 glass-panel rounded-2xl p-4 flex items-center gap-4">
         <div className="text-2xl font-bold font-display text-theme-primary tabular-nums">
           {mm}:{ss}
@@ -493,8 +493,24 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
           </p>
         </div>
         <button
+          type="button"
+          onClick={() => {
+            if (viewMode !== 'scroll') {
+              setViewMode('scroll');
+              window.setTimeout(() => window.print(), 150);
+            } else {
+              window.print();
+            }
+          }}
+          className="no-print flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          title="Alle Aufgaben als Übungsblatt drucken / als PDF speichern"
+        >
+          <Printer className="w-4 h-4" />
+          <span className="hidden sm:inline">PDF</span>
+        </button>
+        <button
           onClick={() => setViewMode((m) => (m === 'paged' ? 'scroll' : 'paged'))}
-          className="flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          className="no-print flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
           title={viewMode === 'paged' ? 'Alle Aufgaben auf einer Seite anzeigen' : 'Eine Aufgabe pro Seite anzeigen'}
         >
           {viewMode === 'paged' ? <List className="w-4 h-4" /> : <Square className="w-4 h-4" />}
@@ -502,7 +518,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
         </button>
         <button
           onClick={() => endExam()}
-          className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
+          className="no-print px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
         >
           Prüfung abgeben
         </button>
@@ -549,21 +565,21 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
             <button
               onClick={() => setCurrent((c) => Math.max(0, c - 1))}
               disabled={current === 0}
-              className="flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary rounded-xl font-semibold border border-theme-border transition-all cursor-pointer disabled:opacity-40"
+              className="flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary rounded-xl font-semibold border border-theme-border transition-all cursor-pointer disabled:opacity-40"
             >
               <ArrowLeft className="w-4 h-4" /> Zurück
             </button>
             {current < plan.length - 1 ? (
               <button
                 onClick={() => setCurrent((c) => Math.min(plan.length - 1, c + 1))}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
               >
                 Nächste Aufgabe <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 onClick={() => endExam()}
-                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
+                className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" /> Abgeben
               </button>
@@ -640,7 +656,7 @@ const ExamReview: React.FC<ExamReviewProps> = ({
   };
 
   return (
-    <div className="animate-fadeIn">
+    <div className="animate-fadeIn" id="exam-page-root">
       <div className="text-center mb-6">
         <FileText className="w-12 h-12 text-purple-500 mx-auto mb-3" />
         <h1 className="text-3xl font-bold font-display text-theme-primary">Auswertung</h1>
@@ -679,13 +695,13 @@ const ExamReview: React.FC<ExamReviewProps> = ({
         <button
           onClick={submit}
           disabled={submitting || (manualCount > 0 && gradedManual < manualCount)}
-          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
         >
           <Trophy className="w-5 h-5" /> Prüfung auswerten
         </button>
         <button
           onClick={onCancel}
-          className="px-6 py-3.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          className="px-6 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
         >
           Abbrechen
         </button>
@@ -770,7 +786,7 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
 
   if (loading) {
     return (
-      <div className="glass-panel rounded-3xl p-8 text-center">
+      <div className="glass-panel rounded-2xl p-8 text-center">
         <Clock className="w-8 h-8 text-purple-500 animate-spin mx-auto" />
         <p className="text-theme-muted text-sm mt-3">Aufgabe wird geladen…</p>
       </div>
@@ -778,14 +794,14 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
   }
   if (error || !task) {
     return (
-      <div className="glass-panel rounded-3xl p-8 text-center text-rose-400">{error || 'Fehler.'}</div>
+      <div className="glass-panel rounded-2xl p-8 text-center text-rose-600 dark:text-rose-400">{error || 'Fehler.'}</div>
     );
   }
 
   const alreadyRecorded = recorded !== undefined;
 
   return (
-    <div className="glass-panel rounded-3xl p-6 md:p-8 relative overflow-hidden">
+    <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="flex justify-between items-center mb-4">
         <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
@@ -863,7 +879,7 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
                 />
                 <button
                   onClick={handleManualSubmit}
-                  className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
+                  className="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
                 >
                   Punkte speichern
                 </button>
@@ -894,8 +910,8 @@ interface ExamResultProps {
 
 const ExamResult: React.FC<ExamResultProps> = ({ result, plan, onBack, onLeaderboard }) => {
   return (
-    <div className="animate-fadeIn">
-      <div className="glass-panel rounded-3xl p-6 md:p-10 text-center relative overflow-hidden">
+    <div className="animate-fadeIn" id="exam-page-root">
+      <div className="glass-panel rounded-2xl p-6 md:p-10 text-center relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
         <Trophy className={`w-14 h-14 mx-auto mb-4 ${result.passed ? 'text-emerald-500' : 'text-rose-500'}`} />
         <h1 className="text-3xl font-bold font-display text-theme-primary mb-2">
@@ -910,7 +926,7 @@ const ExamResult: React.FC<ExamResultProps> = ({ result, plan, onBack, onLeaderb
         </p>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 mt-6">
+      <div className="glass-panel rounded-2xl p-6 mt-6">
         <h2 className="text-lg font-bold text-theme-primary mb-4">Aufgabenübersicht</h2>
         <div className="space-y-2">
           {plan.map((p, idx) => {
@@ -933,16 +949,23 @@ const ExamResult: React.FC<ExamResultProps> = ({ result, plan, onBack, onLeaderb
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mt-6">
+      <div className="no-print flex flex-col sm:flex-row gap-3 mt-6">
         <button
           onClick={onLeaderboard}
-          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-2 px-6 py-3.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl transition-all shadow-sm cursor-pointer"
         >
           <Trophy className="w-5 h-5" /> Zur Bestenliste
         </button>
         <button
+          type="button"
+          onClick={() => window.print()}
+          className="flex items-center justify-center gap-2 px-5 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+        >
+          <Printer className="w-4 h-4" /> Drucken / PDF
+        </button>
+        <button
           onClick={onBack}
-          className="flex items-center justify-center gap-2 px-6 py-3.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          className="flex items-center justify-center gap-2 px-6 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
         >
           <RotateCcw className="w-5 h-5" /> Neue Prüfung
         </button>

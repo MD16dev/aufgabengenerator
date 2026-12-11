@@ -13,8 +13,8 @@ export const PomodoroWidget: React.FC = () => {
     setIsActive, reset, getProgressPercentage,
   } = usePomodoro();
 
-  const ringColor = mode === 'work' ? 'stroke-purple-600' : 'stroke-emerald-500';
-  const labelColor = mode === 'work' ? 'text-purple-600' : 'text-emerald-500';
+  const ringColor = mode === 'work' ? 'stroke-violet-600 dark:stroke-violet-500' : 'stroke-emerald-500';
+  const labelColor = mode === 'work' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400';
 
   return (
     <div
@@ -87,7 +87,7 @@ export const PomodoroWidget: React.FC = () => {
           <div className="flex flex-col items-center justify-center mb-4">
             <div className="relative w-24 h-24 flex items-center justify-center">
               <svg className="w-full h-full -rotate-90">
-                <circle cx="48" cy="48" r="42" className="stroke-theme-card fill-none" strokeWidth="4" />
+                <circle cx="48" cy="48" r="42" className="stroke-theme-ring fill-none" strokeWidth="5" />
                 <circle
                   cx="48" cy="48" r="42"
                   className={`fill-none transition-all duration-1000 ${ringColor}`}
@@ -108,15 +108,18 @@ export const PomodoroWidget: React.FC = () => {
 
           <div className="flex justify-center gap-2">
             <button
+              type="button"
               onClick={() => setIsActive(!isActive)}
-              className="flex-grow py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg text-xs cursor-pointer flex justify-center items-center gap-1 shadow-sm"
+              className="flex-grow py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-lg text-xs cursor-pointer flex justify-center items-center gap-1 shadow-sm transition-colors"
             >
               {isActive ? (<><Pause className="w-3 h-3" /> Pause</>) : (<><Play className="w-3 h-3" /> Start</>)}
             </button>
             <button
+              type="button"
               onClick={reset}
-              className="p-1.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 border border-theme-border text-theme-muted hover:text-theme-primary rounded-lg cursor-pointer"
+              className="p-1.5 bg-theme-card hover:border-violet-500/30 border border-theme-border text-theme-muted hover:text-theme-primary rounded-lg cursor-pointer transition-colors"
               title="Zurücksetzen"
+              aria-label="Timer zurücksetzen"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>

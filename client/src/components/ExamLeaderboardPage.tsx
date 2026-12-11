@@ -90,7 +90,7 @@ export const ExamLeaderboardPage: React.FC<ExamLeaderboardPageProps> = ({ onBack
         </div>
       )}
 
-      <div className="glass-panel rounded-3xl p-6">
+      <div className="glass-panel rounded-2xl p-6">
         {loading ? (
           <div className="text-center py-12 text-theme-muted">Lädt…</div>
         ) : entries.length === 0 ? (
