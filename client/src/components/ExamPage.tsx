@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square, Download } from 'lucide-react';
+import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square, Download, RefreshCw } from 'lucide-react';
 import { API_BASE } from '../config';
 import type { UserProfile, TaskData } from '../types';
 import { GenericTaskRunner } from './GenericTaskRunner';
 import { StepTaskRunner } from './StepTaskRunner';
 import { ExamLeaderboardPage } from './ExamLeaderboardPage';
-import { buildExamLatex, downloadLatexFile } from '../utils/examLatexExport';
+import { downloadExamLatexPdf } from '../utils/examLatexExport';
 
 interface ExamPlanItem {
   taskTypeId: string;
@@ -321,6 +321,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
   // 'paged' shows one task at a time; 'scroll' lists all tasks on one page.
   const [viewMode, setViewMode] = useState<'paged' | 'scroll'>('scroll');
   const [tasksReady, setTasksReady] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const taskRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const isProgrammaticScroll = useRef(true);
 
@@ -504,23 +505,28 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => {
-            const modLabel = EXAM_MODULES.find((m) => m.id === moduleId)?.label || moduleId;
-            const tex = buildExamLatex({
-              plan,
-              moduleLabel: modLabel,
-              durationMin,
-              getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
-              includeSolutions: false,
-            });
-            const dateSlug = new Date().toISOString().slice(0, 10);
-            downloadLatexFile(`pruefung-${moduleId}-${dateSlug}.tex`, tex);
+          disabled={exportingPdf}
+          onClick={async () => {
+            try {
+              setExportingPdf(true);
+              await downloadExamLatexPdf({
+                moduleId,
+                durationMin,
+                plan,
+                getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
+                includeSolutions: false,
+              });
+            } catch (err: any) {
+              alert(err?.message || 'PDF-Export fehlgeschlagen.');
+            } finally {
+              setExportingPdf(false);
+            }
           }}
-          className="flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
-          title="Aufgabenblatt als reine LaTeX-Datei (.tex) herunterladen"
+          className="flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer disabled:opacity-50"
+          title="Aufgabenblatt als LaTeX-generierte PDF herunterladen"
         >
-          <Download className="w-4 h-4" />
-          <span className="hidden sm:inline">LaTeX (.tex)</span>
+          {exportingPdf ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          <span className="hidden sm:inline">{exportingPdf ? 'Erstelle PDF…' : 'PDF'}</span>
         </button>
         <button
           onClick={() => setViewMode((m) => (m === 'paged' ? 'scroll' : 'paged'))}
@@ -925,6 +931,8 @@ interface ExamResultProps {
 }
 
 const ExamResult: React.FC<ExamResultProps> = ({ result, plan, moduleId, durationMin, onBack, onLeaderboard }) => {
+  const [exportingPdf, setExportingPdf] = useState(false);
+
   return (
     <div className="animate-fadeIn" id="exam-page-root">
       <div className="glass-panel rounded-2xl p-6 md:p-10 text-center relative overflow-hidden">
@@ -974,21 +982,27 @@ const ExamResult: React.FC<ExamResultProps> = ({ result, plan, moduleId, duratio
         </button>
         <button
           type="button"
-          onClick={() => {
-            const modLabel = EXAM_MODULES.find((m) => m.id === moduleId)?.label || moduleId;
-            const tex = buildExamLatex({
-              plan,
-              moduleLabel: modLabel,
-              durationMin,
-              getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
-              includeSolutions: true,
-            });
-            const dateSlug = new Date().toISOString().slice(0, 10);
-            downloadLatexFile(`pruefung-${moduleId}-${dateSlug}-mit-loesungen.tex`, tex);
+          disabled={exportingPdf}
+          onClick={async () => {
+            try {
+              setExportingPdf(true);
+              await downloadExamLatexPdf({
+                moduleId,
+                durationMin,
+                plan,
+                getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
+                includeSolutions: true,
+              });
+            } catch (err: any) {
+              alert(err?.message || 'PDF-Export fehlgeschlagen.');
+            } finally {
+              setExportingPdf(false);
+            }
           }}
-          className="flex items-center justify-center gap-2 px-5 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          className="flex items-center justify-center gap-2 px-5 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer disabled:opacity-50"
         >
-          <Download className="w-4 h-4" /> LaTeX (.tex)
+          {exportingPdf ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+          {exportingPdf ? 'Erstelle PDF…' : 'PDF (mit Lösungen)'}
         </button>
         <button
           onClick={onBack}
