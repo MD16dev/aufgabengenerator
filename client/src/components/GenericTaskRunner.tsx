@@ -41,6 +41,41 @@ function normalizeInput(input: string): string {
     .toLowerCase();
 }
 
+/**
+ * Parses a plain number or simple rational fraction (e.g. "-3/4", "0.5", "+2")
+ * so equivalent numeric answers like "1/2" and "0,5" or "-0" and "0" match.
+ */
+function parseNumericValue(raw: string): number | null {
+  const s = normalizeInput(raw);
+  const frac = s.match(/^([+-]?\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
+  if (frac) {
+    const num = Number(frac[1]);
+    const den = Number(frac[2]);
+    if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+      return num / den;
+    }
+    return null;
+  }
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(s)) {
+    const val = Number(s);
+    return Number.isFinite(val) ? val : null;
+  }
+  return null;
+}
+
+function isAnswerEquivalent(userInput: string, expectedAnswer: string): boolean {
+  const normUser = normalizeInput(userInput);
+  const normExpected = normalizeInput(expectedAnswer);
+  if (normUser === normExpected) return true;
+
+  const numUser = parseNumericValue(userInput);
+  const numExpected = parseNumericValue(expectedAnswer);
+  if (numUser !== null && numExpected !== null) {
+    return Math.abs(numUser - numExpected) < 1e-6;
+  }
+  return false;
+}
+
 export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   taskType,
   user,
@@ -133,6 +168,19 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
     }
   }, [userAnswerProp, examMode, task]);
 
+  useEffect(() => {
+    if (examMode || solutionMode || status !== 'correct') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fetchTask();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, examMode, solutionMode]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!task || isLocked) return;
@@ -145,9 +193,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
       correct = selectedChoice === task.answer;
     } else {
       if (userAnswer.trim() === '') return;
-      const normalizedUser = normalizeInput(userAnswer);
-      const normalizedAnswer = normalizeInput(task.answer);
-      correct = normalizedUser === normalizedAnswer;
+      correct = isAnswerEquivalent(userAnswer, task.answer);
     }
 
     // In exam mode we must NOT reveal whether the answer was right or wrong.
@@ -168,7 +214,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
     const token = localStorage.getItem('auth_token');
     if (user && token) {
       try {
-        const response = await fetch('http://localhost:5001/api/tasks/solve', {
+        const response = await fetch(`${API_BASE}/api/tasks/solve`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -204,7 +250,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
     const token = localStorage.getItem('auth_token');
     if (user && token) {
       try {
-        await fetch('http://localhost:5001/api/tasks/solve', {
+        await fetch(`${API_BASE}/api/tasks/solve`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed', correct: hadItRight }),
@@ -227,7 +273,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   return (
     <div className="w-full max-w-2xl mx-auto px-4 py-8 animate-fadeIn" id="generic-task-solver">
       {solutionMode ? (
-        <div className="glass-panel rounded-3xl p-6 md:p-8 relative overflow-hidden">
+        <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex justify-between items-center mb-4">
@@ -330,7 +376,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
         </button>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 md:p-8 relative overflow-hidden">
+      <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
         {loading ? (
@@ -340,12 +386,12 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
           </div>
         ) : error ? (
           <div className="text-center py-12">
-            <div className="text-red-400 text-sm mb-4 bg-red-950/20 py-3 px-4 rounded-xl border border-red-900/30">
+            <div className="text-rose-600 dark:text-rose-400 text-sm mb-4 bg-rose-500/10 py-3 px-4 rounded-xl border border-rose-500/20">
               {error}
             </div>
             <button
               onClick={fetchTask}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary rounded-xl font-bold border border-theme-border transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary rounded-xl font-bold border border-theme-border transition-all cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" /> Erneut versuchen
             </button>
@@ -428,7 +474,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <button
                     type="submit"
                     disabled={selectedChoice === null || status === 'correct' || isLocked}
-                    className="w-full px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
                     id="submit-answer-btn"
                   >
                     {status === 'correct' ? 'Nächste Aufgabe' : 'Baum auswählen'}
@@ -447,10 +493,10 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                       id="task-answer-input"
                     />
                     {!examMode && status === 'correct' && (
-                      <CheckCircle2 className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-emerald-400 animate-bounce" />
+                      <CheckCircle2 className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                     )}
                     {!examMode && status === 'incorrect' && (
-                      <XCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-rose-400" />
+                      <XCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-rose-600 dark:text-rose-400" />
                     )}
                     {isLocked && status !== 'correct' && (
                       <Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-amber-500" />
@@ -462,7 +508,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <button
                     type="submit"
                     disabled={task.choices && task.choices.length > 0 ? selectedChoice === null : userAnswer.trim() === ''}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
                     id="submit-answer-btn"
                   >
                     {examSubmitted ? 'Antwort aktualisieren' : 'Antwort abgeben'}
@@ -471,7 +517,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <button
                     type="submit"
                     disabled={task.choices && task.choices.length > 0 ? selectedChoice === null : userAnswer.trim() === ''}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
                     id="submit-answer-btn"
                   >
                     Antwort prüfen
@@ -480,7 +526,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <button
                     type="button"
                     onClick={fetchTask}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer animate-fadeIn"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer animate-fadeIn"
                     id="next-task-btn"
                   >
                     Nächste Aufgabe <ArrowRight className="w-5 h-5" />
@@ -536,7 +582,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <button
                     type="button"
  onClick={() => handleRevealFeedback(false)}
-                    className="flex-1 px-4 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+                    className="flex-1 px-4 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
                   >
                     Nein, noch nicht
                   </button>
@@ -576,7 +622,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                     if (showSolution && !revealFeedbackGiven) {
                       const token = localStorage.getItem('auth_token');
                       if (user && token && task) {
-                        fetch('http://localhost:5001/api/tasks/solve', {
+                        fetch(`${API_BASE}/api/tasks/solve`, {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                           body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed' }),

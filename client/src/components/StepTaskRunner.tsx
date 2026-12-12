@@ -3,6 +3,7 @@ import { MathRenderer, LatexTextRenderer } from './MathRenderer';
 import { TreeRenderer } from './TreeRenderer';
 import { GraphRenderer } from './GraphRenderer';
 import { HelpCircle, RefreshCw, ArrowLeft, ArrowRight, CheckCircle2, Eye } from 'lucide-react';
+import { API_BASE } from '../config';
 import type { TaskData } from '../types';
 
 interface StepTaskRunnerProps {
@@ -77,7 +78,7 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
     const token = localStorage.getItem('auth_token');
     if (user && token) {
       try {
-        await fetch('http://localhost:5001/api/tasks/solve', {
+        await fetch(`${API_BASE}/api/tasks/solve`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed', correct: hadItRight }),
@@ -100,7 +101,7 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
   return (
     <div className="w-full max-w-2xl mx-auto px-4 py-8 animate-fadeIn" id="step-task-runner">
       {solutionMode ? (
-        <div className="glass-panel rounded-3xl p-6 md:p-8 relative overflow-hidden">
+        <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex justify-between items-center mb-4">
@@ -234,7 +235,7 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
         </span>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 md:p-8">
+      <div className="glass-panel rounded-2xl p-6 md:p-8">
         {task.prompt && (
           <h2 className="text-xl md:text-2xl font-bold font-display text-theme-primary mb-4 leading-snug">
             <LatexTextRenderer text={task.prompt} />
@@ -346,7 +347,7 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
                   if (revealed && !feedbackGiven) {
                     const token = localStorage.getItem('auth_token');
                     if (user && token) {
-                      fetch('http://localhost:5001/api/tasks/solve', {
+                      fetch(`${API_BASE}/api/tasks/solve`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                         body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed' }),
@@ -378,7 +379,7 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
                   <button
                     type="button"
                     onClick={() => handleFeedback(false)}
-                    className="flex-1 px-4 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+                    className="flex-1 px-4 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
                   >
                     Nein, noch nicht
                   </button>

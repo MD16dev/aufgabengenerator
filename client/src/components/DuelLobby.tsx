@@ -95,14 +95,14 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ user, onDuelStart, onDuelW
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 py-6 animate-fadeIn">
-      <div className="text-center mb-8">
-        <h2 className="text-3xl md:text-4xl font-extrabold font-display text-theme-primary mb-3 flex items-center justify-center gap-3">
-          <Swords className="w-8 h-8 text-purple-600 dark:text-purple-400" /> Duelle
+    <div className="w-full max-w-5xl mx-auto px-4 py-6 animate-fadeIn" id="duel-lobby-root">
+      <div className="mb-6">
+        <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary mb-1.5 flex items-center gap-2.5">
+          <Swords className="w-6 h-6 text-violet-600 dark:text-violet-400" /> 1v1 Duelle
         </h2>
-        <p className="text-theme-secondary text-sm md:text-base max-w-xl mx-auto font-medium">
+        <p className="text-theme-muted text-sm max-w-2xl">
           Tritt einer Warteschlange bei und duelliere dich in Echtzeit mit anderen Spielern.
-          Beide lösen dieselbe Aufgabe – wer zuerst {selectedLimit} Aufgaben löst (oder 2 Vorsprung hat) gewinnt.
+          Beide lösen dieselbe Aufgabe – wer zuerst {selectedLimit} Aufgaben löst (oder 2 Vorsprung hat), gewinnt.
         </p>
       </div>
 
@@ -123,10 +123,10 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ user, onDuelStart, onDuelW
                   setSelectedModule(mod.id);
                   setSelectedTask(mod.tasks[0].id);
                 }}
-                className={`p-4 rounded-2xl border text-left transition-all ${
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                   selectedModule === mod.id
-                    ? 'bg-purple-500/10 border-purple-500/50'
-                    : 'bg-theme-card border-theme-border hover:brightness-95 dark:hover:brightness-110'
+                    ? 'bg-violet-500/10 border-violet-500/45 ring-1 ring-violet-500/20'
+                    : 'surface-card hover:border-violet-500/30'
                 }`}
               >
                 <span className="font-extrabold font-display text-lg text-theme-primary">{mod.abbreviation}</span>
@@ -147,7 +147,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ user, onDuelStart, onDuelW
                   onClick={() => setSelectedTask(task.id)}
                   className={`p-3 rounded-xl border text-left text-sm font-semibold transition-all ${
                     selectedTask === task.id
-                      ? 'bg-purple-500/10 border-purple-500/50 text-purple-650 dark:text-purple-400'
+                      ? 'bg-violet-500/10 border-violet-500/50 text-violet-600 dark:text-violet-400'
                       : 'bg-theme-input border-theme-border text-theme-secondary hover:border-purple-500/40'
                   }`}
                 >
@@ -167,10 +167,10 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ user, onDuelStart, onDuelW
                 <button
                   key={limit}
                   onClick={() => setSelectedLimit(limit)}
-                  className={`flex-1 py-3 rounded-xl border text-center font-bold transition-all ${
+                  className={`flex-1 py-2.5 rounded-xl border text-center font-semibold transition-colors cursor-pointer ${
                     selectedLimit === limit
-                      ? 'bg-purple-600 text-white shadow-md'
-                      : 'bg-theme-input border-theme-border text-theme-secondary hover:border-purple-500/40'
+                      ? 'bg-violet-600 border-violet-600 text-white shadow-sm'
+                      : 'surface-card text-theme-secondary hover:border-violet-500/40'
                   }`}
                 >
                   {limit}
@@ -205,19 +205,25 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({ user, onDuelStart, onDuelW
                 </div>
               ))}
             </div>
-            <p className="text-xs text-theme-muted mt-3">
-              Modus: {MODE_LABEL} · Verbindung: {connected ? '🟢 Online' : '🔴 Offline'}
+            <p className="text-xs text-theme-muted mt-3 flex items-center gap-2">
+              <span>Modus: {MODE_LABEL}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                {connected ? 'Online' : 'Offline'}
+              </span>
             </p>
           </div>
 
           {/* Join / Leave button */}
           {!inQueue ? (
             <button
+              type="button"
               onClick={handleJoin}
               disabled={!connected}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-lg shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm shadow-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
-              Warteschlange beitreten <ArrowRight className="w-5 h-5" />
+              Warteschlange beitreten <ArrowRight className="w-4 h-4" />
             </button>
           ) : (
             <button

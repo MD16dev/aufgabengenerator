@@ -100,7 +100,7 @@ export const DuelRunner: React.FC<DuelRunnerProps> = ({ startPayload, onExit }) 
     ] ?? 0;
     return (
       <div className="w-full max-w-2xl mx-auto px-4 py-10 animate-fadeIn text-center">
-        <div className={`glass-panel rounded-3xl p-8 ${iWon ? 'border-emerald-500/40' : 'border-red-500/40'}`}>
+        <div className={`glass-panel rounded-2xl p-8 ${iWon ? 'border-emerald-500/40' : 'border-red-500/40'}`}>
           <Trophy className={`w-16 h-16 mx-auto mb-4 ${iWon ? 'text-emerald-500' : 'text-red-500'}`} />
           <h2 className="text-3xl font-extrabold font-display text-theme-primary mb-2">
             {iWon ? 'Du hast gewonnen!' : 'Du hast verloren'}
@@ -166,7 +166,7 @@ export const DuelRunner: React.FC<DuelRunnerProps> = ({ startPayload, onExit }) 
 
       {/* Task */}
       {task && countdown === null && !finished && (
-        <div className="glass-panel rounded-3xl p-6 md:p-8">
+        <div className="glass-panel rounded-2xl p-6 md:p-8">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold font-display text-theme-primary flex items-center gap-2">
               <Swords className="w-5 h-5 text-purple-600" /> Aufgabe
@@ -224,17 +224,17 @@ export const DuelRunner: React.FC<DuelRunnerProps> = ({ startPayload, onExit }) 
           )}
 
           {status === 'correct' && (
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-455 font-bold mt-3 animate-fadeIn">
+            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold mt-3 animate-fadeIn">
               <CheckCircle2 className="w-5 h-5" /> Richtig! Nächste Aufgabe…
             </div>
           )}
           {status === 'incorrect' && (
-            <div className="flex items-center gap-2 text-red-600 dark:text-red-455 font-bold mt-3 animate-fadeIn">
+            <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold mt-3 animate-fadeIn">
               <XCircle className="w-5 h-5" /> Falsch, versuch's nochmal
             </div>
           )}
           {cooldown > 0 && (
-            <div className="flex items-center gap-2 text-orange-600 dark:text-orange-455 font-bold mt-3 animate-fadeIn">
+            <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400 font-bold mt-3 animate-fadeIn">
               <Clock className="w-5 h-5" /> {cooldown}s Sperre – keine Antwort möglich
             </div>
           )}

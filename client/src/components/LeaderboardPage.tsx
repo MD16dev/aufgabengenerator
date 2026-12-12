@@ -41,30 +41,30 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto px-4 animate-fadeIn" id="leaderboard-ranking-panel">
-      <div className="relative glass-panel rounded-3xl p-6 md:p-8">
+      <div className="relative glass-panel rounded-2xl p-6 md:p-8">
         {/* Layout-independent loading indicator: absolutely positioned so it never
             shifts the header or list and therefore cannot cause flicker. */}
         <div
-          className={`absolute top-0 left-0 h-0.5 rounded-t-3xl bg-purple-500 transition-opacity duration-200 ${
+          className={`absolute top-0 left-0 h-0.5 rounded-t-2xl bg-violet-500 transition-opacity duration-200 ${
             loading ? 'opacity-100' : 'opacity-0'
           }`}
           style={{ width: '40%' }}
           aria-hidden="true"
         />
 
-        <div className="relative flex items-center justify-between mb-2">
-          <h2 className="text-2xl font-bold font-display text-theme-primary">Bestenliste</h2>
+        <div className="relative flex items-center justify-between mb-1.5">
+          <h2 className="text-2xl font-bold font-display tracking-tight text-theme-primary">Bestenliste</h2>
           {/* Spinner is absolutely positioned -> no layout shift, no wackeln. */}
           {loading && leaderboard.length > 0 && (
-            <RefreshCw className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500 animate-spin" />
+            <RefreshCw className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 text-violet-500 animate-spin" />
           )}
         </div>
-        <p className="text-theme-secondary text-sm mb-6">Messe dich mit deinen Kommilitonen.</p>
+        <p className="text-theme-muted text-sm mb-5">Messe dich mit deinen Kommilitonen.</p>
 
         {/* Segmented control for the leaderboard type */}
-        <div className="relative flex p-1 mb-4 bg-theme-input border border-theme-border rounded-2xl">
+        <div className="relative flex p-1 mb-4 bg-theme-card border border-theme-border rounded-xl">
           <span
-            className="absolute top-1 bottom-1 rounded-xl bg-purple-500/15 border border-purple-500/30 transition-transform duration-300 ease-out"
+            className="absolute top-1 bottom-1 rounded-lg bg-theme-bg border border-theme-border shadow-sm transition-transform duration-200 ease-out"
             style={{
               width: 'calc((100% - 0.5rem) / 4)',
               transform: `translateX(${activeIndex * 100}%)`,
@@ -75,9 +75,9 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
               key={f.value}
               type="button"
               onClick={() => setFilter(f.value)}
-              className={`relative z-10 flex-1 px-3 py-2 text-sm font-semibold rounded-xl transition-colors ${
+              className={`relative z-10 flex-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 filter === f.value
-                  ? 'text-purple-600 dark:text-purple-400'
+                  ? 'text-theme-primary'
                   : 'text-theme-muted hover:text-theme-secondary'
               }`}
             >
@@ -112,7 +112,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     onClick={() => setModuleFilter('Gesamt')}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       moduleFilter === 'Gesamt'
-                        ? 'bg-purple-500/15 border-purple-500/40 text-purple-600 dark:text-purple-400'
+                        ? 'bg-violet-500/15 border-violet-500/40 text-violet-600 dark:text-violet-400'
                         : 'bg-theme-card border-theme-border text-theme-muted hover:text-theme-secondary hover:border-theme-muted/40'
                     }`}
                   >
@@ -140,7 +140,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       moduleFilter === m.value
-                        ? 'bg-purple-500/15 border-purple-500/40 text-purple-600 dark:text-purple-400'
+                        ? 'bg-violet-500/15 border-violet-500/40 text-violet-600 dark:text-violet-400'
                         : 'bg-theme-card border-theme-border text-theme-muted hover:text-theme-secondary hover:border-theme-muted/40'
                     }`}
                   >
@@ -167,7 +167,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     onClick={() => setTaskFilter(t.id)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       taskFilter === t.id
-                        ? 'bg-purple-500/15 border-purple-500/40 text-purple-600 dark:text-purple-400'
+                        ? 'bg-violet-500/15 border-violet-500/40 text-violet-600 dark:text-violet-400'
                         : 'bg-theme-card border-theme-border text-theme-muted hover:text-theme-secondary hover:border-theme-muted/40'
                     }`}
                   >

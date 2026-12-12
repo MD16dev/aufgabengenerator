@@ -128,7 +128,7 @@ export const BusTaskRunner: React.FC<BusTaskRunnerProps> = ({
         </button>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6 md:p-8 relative overflow-hidden">
+      <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         {loading ? (
@@ -138,12 +138,12 @@ export const BusTaskRunner: React.FC<BusTaskRunnerProps> = ({
           </div>
         ) : error ? (
           <div className="text-center py-12">
-            <div className="text-red-400 text-sm mb-4 bg-red-950/20 py-3 px-4 rounded-xl border border-red-900/30">
+            <div className="text-rose-600 dark:text-rose-400 text-sm mb-4 bg-rose-500/10 py-3 px-4 rounded-xl border border-rose-500/20">
               {error}
             </div>
             <button
               onClick={fetchTask}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 text-theme-primary rounded-xl font-bold border border-theme-border transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary rounded-xl font-bold border border-theme-border transition-all cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" /> Erneut versuchen
             </button>
@@ -222,7 +222,7 @@ export const BusTaskRunner: React.FC<BusTaskRunnerProps> = ({
                   <button
                     type="submit"
                     disabled={!selectedOption}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:from-emerald-800 disabled:to-teal-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:from-emerald-800 disabled:to-teal-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer"
                     id="submit-answer-btn"
                   >
                     Antwort prüfen
@@ -231,7 +231,7 @@ export const BusTaskRunner: React.FC<BusTaskRunnerProps> = ({
                   <button
                     type="button"
                     onClick={fetchTask}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer animate-fadeIn"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-emerald-500/25 flex items-center justify-center gap-2 cursor-pointer animate-fadeIn"
                     id="next-task-btn"
                   >
                     Nächste Aufgabe <ArrowRight className="w-5 h-5" />

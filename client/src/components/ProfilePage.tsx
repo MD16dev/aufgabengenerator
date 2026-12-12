@@ -1,46 +1,122 @@
-import { useState } from 'react';
-import { Trophy, BookOpen, Clock, Edit, Save, Camera, RefreshCw, Medal, Sparkles, LogIn, Swords } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import {
+  Trophy,
+  BookOpen,
+  Edit,
+  Save,
+  Camera,
+  RefreshCw,
+  Medal,
+  Sparkles,
+  LogIn,
+  Swords,
+  Flame,
+  FileText,
+  AlertTriangle,
+  Calendar,
+  ArrowRight,
+} from 'lucide-react';
+import { API_BASE } from '../config';
 import type { UserProfile } from '../types';
+
+interface UserStats {
+  activeModulesCount: number;
+  totalAttempts: number;
+  currentStreak: number;
+  longestStreak: number;
+  activity: { date: string; count: number }[];
+  weakTasks: { id: string; name: string; module: string; solved: number; revealed: number }[];
+  examHistory: {
+    id: string;
+    moduleId: string;
+    durationMin: number;
+    earnedPoints: number;
+    maxPoints: number;
+    scorePct: number;
+    grade: number;
+    passed: boolean;
+    createdAt: string;
+  }[];
+  categoryBreakdown: { category: string; earned: number; max: number; pct: number }[];
+}
 
 interface ProfilePageProps {
   user: UserProfile | null;
   guestScore: number;
   onOpenAuth: () => void;
   onUpdateProfile: (payload: { displayName: string; profilePic: string; newPassword: string }) => Promise<void>;
+  onJumpToTask?: (taskId: string) => void;
 }
 
-export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOpenAuth, onUpdateProfile }) => {
+const MODULE_LABELS: Record<string, string> = {
+  lin_alg: 'Lineare Algebra',
+  algo_struct: 'DSAL',
+  os: 'Betriebssysteme',
+  formal_sys: 'Formale Systeme',
+};
+
+export const ProfilePage: React.FC<ProfilePageProps> = ({
+  user,
+  guestScore,
+  onOpenAuth,
+  onUpdateProfile,
+  onJumpToTask,
+}) => {
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
   const [editDisplayName, setEditDisplayName] = useState<string>(user?.displayName || '');
   const [editPassword, setEditPassword] = useState<string>('');
   const [editProfilePic, setEditProfilePic] = useState<string>(user?.profilePic || '');
   const [saving, setSaving] = useState<boolean>(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [stats, setStats] = useState<UserStats | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setStats(null);
+      return;
+    }
+    const token = localStorage.getItem('auth_token');
+    if (!token) return;
+
+    fetch(`${API_BASE}/api/auth/stats`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setStats(data);
+      })
+      .catch(() => {});
+  }, [user]);
 
   if (!user) {
     return (
       <div className="w-full max-w-2xl mx-auto px-4 animate-fadeIn" id="profile-details-panel">
-        <div className="glass-panel rounded-3xl p-8 text-center">
-          <div className="max-w-md mx-auto py-6">
-            <div className="p-3 bg-purple-500/10 rounded-2xl border border-purple-500/20 text-purple-600 dark:text-purple-400 w-fit mx-auto mb-4">
-              <Sparkles className="w-6 h-6" />
+        <div className="glass-panel rounded-2xl p-8 text-center">
+          <div className="max-w-md mx-auto py-4">
+            <div className="p-2.5 bg-violet-500/10 rounded-xl border border-violet-500/20 text-violet-600 dark:text-violet-400 w-fit mx-auto mb-4">
+              <Sparkles className="w-5 h-5" />
             </div>
             <h2 className="text-2xl font-bold font-display text-theme-primary mb-2">Erstelle ein Profil</h2>
-            <p className="text-theme-secondary text-sm mb-6">
-              Melde dich an, um deine Rechenpunkte dauerhaft zu sichern, deine Erfolge einzusehen und einen Platz in der globalen Rangliste zu ergattern.
+            <p className="text-theme-muted text-sm mb-6 leading-relaxed">
+              Melde dich an, um deine Punkte, Lern-Streak, 12-Wochen-Heatmap und Prüfungs-Historie dauerhaft zu sichern.
             </p>
-            <div className="p-4 bg-theme-card rounded-2xl border border-theme-border text-left mb-6 shadow-sm">
-              <span className="text-xs text-theme-muted font-bold uppercase tracking-wider block mb-1">Aktuelle Session (Gast)</span>
+            <div className="p-4 bg-theme-card rounded-xl border border-theme-border text-left mb-6">
+              <span className="text-[11px] text-theme-muted font-semibold uppercase tracking-wider block mb-1">
+                Aktuelle Session (Gast)
+              </span>
               <div className="flex justify-between items-center">
-                <span className="text-sm font-semibold text-theme-secondary">Punkte gesammelt:</span>
-                <span className="text-lg font-bold text-purple-600 dark:text-purple-400">{guestScore}</span>
+                <span className="text-sm font-medium text-theme-secondary">Gelöste Aufgaben:</span>
+                <span className="text-lg font-bold tabular-nums text-violet-600 dark:text-violet-400">
+                  {guestScore}
+                </span>
               </div>
             </div>
             <button
+              type="button"
               onClick={onOpenAuth}
-              className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 cursor-pointer text-sm"
+              className="w-full py-3 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl transition-colors shadow-sm cursor-pointer text-sm flex items-center justify-center gap-2"
             >
-              <LogIn className="w-4 h-4 inline mr-1" /> Profil jetzt erstellen / Einloggen
+              <LogIn className="w-4 h-4" /> Profil erstellen / Einloggen
             </button>
           </div>
         </div>
@@ -68,7 +144,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOp
     setMessage(null);
     setSaving(true);
     try {
-      await onUpdateProfile({ displayName: editDisplayName, profilePic: editProfilePic, newPassword: editPassword });
+      await onUpdateProfile({
+        displayName: editDisplayName,
+        profilePic: editProfilePic,
+        newPassword: editPassword,
+      });
       setMessage({ type: 'success', text: 'Profil erfolgreich aktualisiert!' });
       setEditPassword('');
       setIsEditMode(false);
@@ -79,26 +159,35 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOp
     }
   };
 
+  const passedExamsCount = stats?.examHistory.filter((e) => e.passed).length ?? 0;
+
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 animate-fadeIn" id="profile-details-panel">
-      <div className="glass-panel rounded-3xl p-6 md:p-8">
+    <div className="w-full max-w-4xl mx-auto px-4 space-y-5 animate-fadeIn" id="profile-details-panel">
+      {/* Main Profile Card */}
+      <div className="glass-panel rounded-2xl p-6 sm:p-8">
         {!isEditMode ? (
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center overflow-hidden shadow-lg border border-theme-border shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-violet-600 flex items-center justify-center overflow-hidden border border-theme-border shrink-0">
                 {user.profilePic ? (
                   <img src={user.profilePic} className="w-full h-full object-cover" alt="Profilbild" />
                 ) : (
-                  <span className="text-2xl font-bold text-white uppercase">{user.displayName.substring(0, 2)}</span>
+                  <span className="text-xl font-bold text-white uppercase">
+                    {user.displayName.substring(0, 2)}
+                  </span>
                 )}
               </div>
               <div>
-                <h2 className="text-2xl font-bold font-display text-theme-primary">{user.displayName}</h2>
-                <p className="text-theme-muted text-xs font-semibold">@{user.username}</p>
-                <p className="text-[10px] text-theme-muted mt-1 font-semibold">Registriert: {new Date(user.createdAt).toLocaleDateString('de-DE')}</p>
+                <h2 className="text-2xl font-bold font-display text-theme-primary leading-tight">
+                  {user.displayName}
+                </h2>
+                <p className="text-theme-muted text-xs font-medium mt-0.5">
+                  @{user.username} · Dabei seit {new Date(user.createdAt).toLocaleDateString('de-DE')}
+                </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setIsEditMode(true);
                 setEditDisplayName(user.displayName);
@@ -106,20 +195,22 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOp
                 setEditPassword('');
                 setMessage(null);
               }}
-              className="px-4 py-2 border border-theme-border hover:border-purple-500/40 text-theme-secondary hover:text-purple-650 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 surface-card hover:border-violet-500/40 text-theme-secondary hover:text-theme-primary text-xs font-semibold rounded-xl flex items-center gap-1.5 cursor-pointer"
             >
               <Edit className="w-3.5 h-3.5" /> Bearbeiten
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5 mb-6">
-            <h3 className="text-lg font-bold font-display text-theme-primary">Profil bearbeiten</h3>
-            <div className="flex items-center gap-4 p-4 bg-theme-card border border-theme-border rounded-2xl">
-              <div className="relative w-16 h-16 rounded-2xl bg-theme-input flex items-center justify-center overflow-hidden border border-theme-border shrink-0">
+          <form onSubmit={handleSubmit} className="space-y-4 mb-6 pb-6 border-b border-theme-border">
+            <h3 className="text-base font-bold font-display text-theme-primary">Profil bearbeiten</h3>
+            <div className="flex items-center gap-4 p-4 bg-theme-card border border-theme-border rounded-xl">
+              <div className="relative w-14 h-14 rounded-xl bg-theme-input flex items-center justify-center overflow-hidden border border-theme-border shrink-0">
                 {editProfilePic ? (
                   <img src={editProfilePic} className="w-full h-full object-cover" alt="Vorschau" />
                 ) : (
-                  <span className="text-2xl font-bold text-theme-muted uppercase">{editDisplayName.substring(0, 2)}</span>
+                  <span className="text-xl font-bold text-theme-muted uppercase">
+                    {editDisplayName.substring(0, 2)}
+                  </span>
                 )}
                 <label className="absolute inset-0 bg-black/50 hover:bg-black/60 cursor-pointer flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                   <Camera className="w-5 h-5 text-white" />
@@ -127,43 +218,63 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOp
                 </label>
               </div>
               <div>
-                <span className="text-xs font-bold text-theme-primary block mb-1">Profilbild hochladen</span>
-                <span className="text-[10px] text-theme-muted block leading-relaxed font-semibold">Klicke auf das Vorschaubild zum Auswählen. Maximal 1.5 MB (PNG/JPG).</span>
+                <span className="text-xs font-semibold text-theme-primary block mb-0.5">Profilbild ändern</span>
+                <span className="text-[11px] text-theme-muted block">
+                  Klicke auf das Bild zum Auswählen (max. 1,5 MB, PNG/JPG).
+                </span>
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-theme-muted uppercase tracking-wider mb-1.5 pl-1">Anzeigename</label>
-              <input
-                type="text" required value={editDisplayName}
-                onChange={(e) => setEditDisplayName(e.target.value)}
-                className="w-full px-4 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm font-medium focus:outline-none focus:border-purple-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-theme-muted uppercase tracking-wider mb-1.5 pl-1">Neues Passwort (optional)</label>
-              <input
-                type="password" value={editPassword}
-                onChange={(e) => setEditPassword(e.target.value)}
-                placeholder="Freilassen, falls unverändert"
-                className="w-full px-4 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm font-medium focus:outline-none focus:border-purple-500"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-theme-secondary mb-1.5">Anzeigename</label>
+                <input
+                  type="text"
+                  required
+                  value={editDisplayName}
+                  onChange={(e) => setEditDisplayName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm focus:border-violet-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-theme-secondary mb-1.5">
+                  Neues Passwort (optional)
+                </label>
+                <input
+                  type="password"
+                  value={editPassword}
+                  onChange={(e) => setEditPassword(e.target.value)}
+                  placeholder="Leer lassen, falls unverändert"
+                  className="w-full px-3.5 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm focus:border-violet-500"
+                />
+              </div>
             </div>
             {message && (
-              <div className={`p-3 text-xs font-medium rounded-xl leading-relaxed ${
-                message.type === 'success' ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600' : 'bg-rose-500/10 border border-rose-500/20 text-rose-600'
-              }`}>{message.text}</div>
+              <div
+                className={`p-3 text-xs font-medium rounded-xl ${
+                  message.type === 'success'
+                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {message.text}
+              </div>
             )}
             <div className="flex gap-2">
               <button
-                type="submit" disabled={saving || editDisplayName.trim().length < 2}
-                className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-xl text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                type="submit"
+                disabled={saving || editDisplayName.trim().length < 2}
+                className="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl text-xs transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Speichern
+                {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Speichern
               </button>
               <button
                 type="button"
-                onClick={() => { setIsEditMode(false); setMessage(null); }}
-                className="px-5 py-2.5 border border-theme-border text-theme-secondary hover:text-theme-primary font-semibold rounded-xl text-xs transition-all cursor-pointer"
+                onClick={() => {
+                  setIsEditMode(false);
+                  setMessage(null);
+                }}
+                className="px-4 py-2 surface-card text-theme-secondary hover:text-theme-primary font-semibold rounded-xl text-xs cursor-pointer"
               >
                 Abbrechen
               </button>
@@ -171,79 +282,285 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, guestScore, onOp
           </form>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <StatCard icon={<Trophy className="w-5 h-5" />} color="purple" label="Punkte" value={user.solvedCount} sub="gelöste Aufgaben" />
-          <StatCard icon={<BookOpen className="w-5 h-5" />} color="emerald" label="Module" value={user.solvedCount > 0 ? 1 : 0} sub="aktive Fächer" />
-          <StatCard icon={<Clock className="w-5 h-5" />} color="blue" label="Status" value={user.solvedCount >= 10 ? 'Fortgeschritten' : 'Anfänger'} sub="Lernniveau" />
+        {/* Top KPIs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <StatCard
+            icon={<Trophy className="w-4 h-4" />}
+            color="violet"
+            label="Gelöst"
+            value={user.solvedCount}
+            sub="Aufgaben"
+          />
+          <StatCard
+            icon={<Flame className="w-4 h-4" />}
+            color="amber"
+            label="Streak"
+            value={`${stats?.currentStreak ?? 0}d`}
+            sub={`Rekord: ${stats?.longestStreak ?? 0} Tage`}
+          />
+          <StatCard
+            icon={<BookOpen className="w-4 h-4" />}
+            color="emerald"
+            label="Module"
+            value={stats?.activeModulesCount ?? 0}
+            sub="aktive Fächer"
+          />
+          <StatCard
+            icon={<Swords className="w-4 h-4" />}
+            color="blue"
+            label="Duell-Elo"
+            value={user.elo}
+            sub={`${user.duelWins}S · ${user.duelLosses}N`}
+          />
         </div>
 
-        <h3 className="text-sm font-bold text-theme-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Swords className="w-4 h-4 text-purple-600 dark:text-purple-400" /> Duell-Elo
+        {/* 12-Week Activity Heatmap */}
+        {stats && (
+          <div className="p-4 bg-theme-card border border-theme-border rounded-xl mb-6">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-theme-primary flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                Lernaktivität (letzte 12 Wochen)
+              </span>
+              <span className="text-[11px] text-theme-muted tabular-nums">
+                {stats.totalAttempts} Bearbeitungen gesamt
+              </span>
+            </div>
+            <div className="grid grid-rows-7 grid-flow-col gap-1 overflow-x-auto pb-1">
+              {stats.activity.map((day) => {
+                const intensity =
+                  day.count === 0
+                    ? 'bg-theme-bg border-theme-border'
+                    : day.count <= 2
+                    ? 'bg-emerald-500/25 border-emerald-500/30'
+                    : day.count <= 5
+                    ? 'bg-emerald-500/55 border-emerald-500/50'
+                    : 'bg-emerald-600 border-emerald-600';
+                return (
+                  <div
+                    key={day.date}
+                    title={`${day.date}: ${day.count} Aufgabe${day.count === 1 ? '' : 'n'}`}
+                    className={`w-3.5 h-3.5 rounded-[3px] border ${intensity}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Module Elo Grid */}
+        <h3 className="text-xs font-semibold text-theme-muted uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <Swords className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" /> Duell-Ratings nach Fach
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
-          <EloCard label="Gesamt" value={user.elo} />
-          <EloCard label="Lineare Algebra" value={user.eloLinAlg} />
-          <EloCard label="Betriebssysteme" value={user.eloOs} />
-          <EloCard label="Formale Systeme" value={user.eloFormalSys} />
-          <EloCard label="Algo & DS" value={user.eloAlgoStruct} />
-          <StatCard icon={<Swords className="w-5 h-5" />} color="purple" label="Duell-Bilanz" value={`${user.duelWins} : ${user.duelLosses}`} sub="Siege : Niederlagen" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <EloChip label="Lineare Algebra" value={user.eloLinAlg} />
+          <EloChip label="DSAL" value={user.eloAlgoStruct} />
+          <EloChip label="Betriebssysteme" value={user.eloOs} />
+          <EloChip label="Gesamt" value={user.elo} />
         </div>
+      </div>
 
-        <h3 className="text-sm font-bold text-theme-muted uppercase tracking-wider mb-4">Erfolge</h3>
-        <div className="space-y-3">
-          <Achievement icon={<Medal className="w-6 h-6" />} title="Erster Schritt" desc="Erste Aufgabe im Modul Lineare Algebra richtig gelöst." unlocked={user.solvedCount >= 1} color="yellow" />
-          <Achievement icon={<Medal className="w-6 h-6" />} title="Matrix Meister" desc="Löse 10 Determinanten-Aufgaben fehlerfrei." unlocked={user.solvedCount >= 10} color="purple" />
-        </div>
+      {/* Exam History & Weak Topics */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Exam History */}
+        <section className="glass-panel rounded-2xl p-6">
+          <h3 className="text-sm font-semibold text-theme-primary flex items-center gap-2 mb-4">
+            <FileText className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            Prüfungs-Historie
+          </h3>
+          {stats && stats.examHistory.length > 0 ? (
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              {stats.examHistory.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="p-3 rounded-xl bg-theme-card border border-theme-border flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold text-theme-primary block truncate">
+                      {MODULE_LABELS[ex.moduleId] || ex.moduleId} ({ex.durationMin} Min.)
+                    </span>
+                    <span className="text-[11px] text-theme-muted block mt-0.5 tabular-nums">
+                      {new Date(ex.createdAt).toLocaleDateString('de-DE')} · {ex.earnedPoints}/{ex.maxPoints} Pkt. ({Math.round(ex.scorePct)}%)
+                    </span>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums shrink-0 border ${
+                      ex.passed
+                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    Note {ex.grade.toFixed(1)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-theme-muted py-6 text-center">
+              Noch keine Probeklausuren abgeschlossen. Starte deine erste Prüfung im Tab „Prüfung“.
+            </p>
+          )}
+
+          {stats && stats.categoryBreakdown.length > 0 && (
+            <div className="mt-5 pt-4 border-t border-theme-border space-y-2.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-theme-muted">
+                Trefferquote nach Kategorie
+              </span>
+              {stats.categoryBreakdown.slice(0, 5).map((cat) => (
+                <div key={cat.category}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="text-theme-secondary font-medium truncate">{cat.category}</span>
+                    <span className="text-theme-muted tabular-nums font-semibold">{cat.pct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-theme-card rounded-full overflow-hidden border border-theme-border/60">
+                    <div
+                      className={`h-full rounded-full ${
+                        cat.pct >= 75 ? 'bg-emerald-500' : cat.pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                      }`}
+                      style={{ width: `${cat.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Weak Topics & Achievements */}
+        <section className="glass-panel rounded-2xl p-6 space-y-6">
+          <div>
+            <h3 className="text-sm font-semibold text-theme-primary flex items-center gap-2 mb-3">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              Übe nochmal (Schwachstellen)
+            </h3>
+            {stats && stats.weakTasks.length > 0 ? (
+              <div className="space-y-2">
+                {stats.weakTasks.map((t) => (
+                  <div
+                    key={t.id}
+                    className="p-3 rounded-xl bg-theme-card border border-theme-border flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-theme-primary block truncate">{t.name}</span>
+                      <span className="text-[11px] text-theme-muted block">
+                        {t.revealed}× aufgedeckt · {t.solved}× gelöst
+                      </span>
+                    </div>
+                    {onJumpToTask && (
+                      <button
+                        type="button"
+                        onClick={() => onJumpToTask(t.id)}
+                        className="px-2.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-semibold rounded-lg inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                      >
+                        Üben <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-theme-muted py-3">
+                Bisher keine auffälligen Schwachstellen – super!
+              </p>
+            )}
+          </div>
+
+          <div className="pt-4 border-t border-theme-border">
+            <h3 className="text-xs font-semibold text-theme-muted uppercase tracking-wider mb-3">Erfolge</h3>
+            <div className="space-y-2">
+              <Achievement
+                icon={<Medal className="w-4 h-4" />}
+                title="Erster Schritt"
+                desc="Erste Übungsaufgabe richtig gelöst."
+                unlocked={user.solvedCount >= 1}
+              />
+              <Achievement
+                icon={<Medal className="w-4 h-4" />}
+                title="Routiniert"
+                desc="Mindestens 10 Aufgaben erfolgreich gelöst."
+                unlocked={user.solvedCount >= 10}
+              />
+              <Achievement
+                icon={<Flame className="w-4 h-4" />}
+                title="Dranbleiber"
+                desc="3 Tage in Folge geübt."
+                unlocked={(stats?.longestStreak ?? 0) >= 3}
+              />
+              <Achievement
+                icon={<FileText className="w-4 h-4" />}
+                title="Klausurreif"
+                desc="Mindestens eine Probeklausur bestanden."
+                unlocked={passedExamsCount >= 1}
+              />
+              <Achievement
+                icon={<Swords className="w-4 h-4" />}
+                title="Duellant"
+                desc="Erstes 1v1-Duell gewonnen."
+                unlocked={user.duelWins >= 1}
+              />
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
 };
 
-const EloCard: React.FC<{ label: string; value: number }> = ({ label, value }) => {
-  return (
-    <div className="p-4 bg-theme-card border border-theme-border rounded-2xl flex flex-col justify-between shadow-sm">
-      <div className="flex justify-between items-start text-purple-600 dark:text-purple-400 mb-2">
-        <Swords className="w-5 h-5" />
-        <span className="text-xs text-theme-muted font-bold uppercase tracking-wider">Elo</span>
-      </div>
-      <div>
-        <span className="text-2xl font-extrabold text-theme-primary">{value}</span>
-        <span className="block text-xs text-theme-muted mt-1 font-semibold">{label}</span>
-      </div>
-    </div>
-  );
-};
+const EloChip: React.FC<{ label: string; value: number }> = ({ label, value }) => (
+  <div className="px-3.5 py-2.5 bg-theme-card border border-theme-border rounded-xl flex items-center justify-between">
+    <span className="text-xs text-theme-muted font-medium truncate">{label}</span>
+    <span className="text-sm font-bold tabular-nums text-theme-primary ml-2">{value}</span>
+  </div>
+);
 
-const StatCard: React.FC<{ icon: React.ReactNode; color: 'purple' | 'emerald' | 'blue'; label: string; value: number | string; sub: string }> = ({ icon, color, label, value, sub }) => {
+const StatCard: React.FC<{
+  icon: React.ReactNode;
+  color: 'violet' | 'emerald' | 'blue' | 'amber';
+  label: string;
+  value: number | string;
+  sub: string;
+}> = ({ icon, color, label, value, sub }) => {
   const colorMap = {
-    purple: 'text-purple-600 dark:text-purple-400',
+    violet: 'text-violet-600 dark:text-violet-400',
     emerald: 'text-emerald-600 dark:text-emerald-400',
-    blue: 'text-blue-600 dark:text-blue-400',
+    blue: 'text-sky-600 dark:text-sky-400',
+    amber: 'text-amber-600 dark:text-amber-400',
   };
   return (
-    <div className="p-4 bg-theme-card border border-theme-border rounded-2xl flex flex-col justify-between shadow-sm">
-      <div className={`flex justify-between items-start ${colorMap[color]} mb-2`}>{icon}<span className="text-xs text-theme-muted font-bold uppercase tracking-wider">{label}</span></div>
+    <div className="p-3.5 bg-theme-card border border-theme-border rounded-xl flex flex-col justify-between">
+      <div className={`flex items-center justify-between ${colorMap[color]} mb-2`}>
+        {icon}
+        <span className="text-[10px] text-theme-muted font-semibold uppercase tracking-wider">{label}</span>
+      </div>
       <div>
-        <span className="text-2xl font-extrabold text-theme-primary">{value}</span>
-        <span className="block text-xs text-theme-muted mt-1 font-semibold">{sub}</span>
+        <span className="text-xl font-bold font-display tabular-nums text-theme-primary block leading-tight">
+          {value}
+        </span>
+        <span className="block text-[11px] text-theme-muted mt-0.5">{sub}</span>
       </div>
     </div>
   );
 };
 
-const Achievement: React.FC<{ icon: React.ReactNode; title: string; desc: string; unlocked: boolean; color: 'yellow' | 'purple' }> = ({ icon, title, desc, unlocked, color }) => {
-  const colorMap = { yellow: 'text-yellow-500', purple: 'text-purple-500' };
-  return (
-    <div className={`flex items-center gap-3.5 p-3.5 rounded-2xl border transition-all ${
-      unlocked ? 'bg-theme-card border-theme-border opacity-100 shadow-sm' : 'bg-theme-card/30 border-theme-border/30 opacity-40'
-    }`}>
-      <span className={unlocked ? colorMap[color] : 'text-theme-muted'}>{icon}</span>
-      <div>
-        <h4 className="text-sm font-bold text-theme-primary">{title}</h4>
-        <p className="text-xs text-theme-muted font-medium">{desc}</p>
-      </div>
+const Achievement: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+  unlocked: boolean;
+}> = ({ icon, title, desc, unlocked }) => (
+  <div
+    className={`flex items-center gap-3 p-3 rounded-xl border transition-opacity ${
+      unlocked
+        ? 'bg-theme-card border-theme-border opacity-100'
+        : 'bg-theme-card/40 border-theme-border/40 opacity-45'
+    }`}
+  >
+    <span className={unlocked ? 'text-violet-600 dark:text-violet-400' : 'text-theme-muted'}>{icon}</span>
+    <div className="min-w-0">
+      <h4 className="text-xs font-semibold text-theme-primary">{title}</h4>
+      <p className="text-[11px] text-theme-muted truncate">{desc}</p>
     </div>
-  );
-};
+  </div>
+);
 
 export default ProfilePage;

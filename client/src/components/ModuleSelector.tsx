@@ -1,6 +1,31 @@
-import React from 'react';
-import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen, Search, Shuffle, X } from 'lucide-react';
 import { LatexTextRenderer } from './MathRenderer';
+
+function getTaskCategory(taskId: string): string | null {
+  if (taskId === 'lin_alg_det' || taskId === 'lin_alg_det3x3' || taskId === 'lin_alg_matmul') return 'Grundlagen';
+  if (taskId.startsWith('calc_poly_')) return 'Polynomräume';
+  if (taskId.startsWith('calc_eigen') || taskId.startsWith('calc_charpoly_') || taskId === 'calc_diagonalizable') return 'Eigenwerte';
+  if (taskId.startsWith('calc_linear_code_')) return 'Lineare Codes';
+  if (
+    taskId.startsWith('calc_param_') ||
+    taskId.startsWith('calc_field_') ||
+    taskId === 'calc_gl_n_cardinality' ||
+    taskId === 'calc_matrix_inverse_field' ||
+    taskId === 'calc_preimage_field'
+  ) return 'Endliche Körper';
+  if (
+    taskId.startsWith('dsal_bst_') ||
+    taskId.startsWith('dsal_avl_') ||
+    taskId.startsWith('dsal_rb_') ||
+    taskId.startsWith('dsal_btree_')
+  ) return 'Bäume';
+  if (taskId.startsWith('dsal_sort_')) return 'Sortieren';
+  if (taskId.startsWith('dsal_graph_')) return 'Graphen';
+  if (taskId.startsWith('dsal_hash_')) return 'Hashing';
+  if (taskId.startsWith('dsal_opt_')) return 'Optimierung';
+  return null;
+}
 
 interface ModuleSelectorProps {
   activeModule: string;
@@ -485,53 +510,99 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
     }
   ];
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
+
+  useEffect(() => {
+    setSearchQuery('');
+    setSelectedCategory('Alle');
+  }, [activeModule]);
+
   const activeModuleData = modules.find(m => m.id === activeModule) || modules[0];
   const moduleHasActiveTasks = activeModuleData.tasks.some((t) => t.isActive);
 
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of activeModuleData.tasks) {
+      const cat = getTaskCategory(t.id);
+      if (cat) set.add(cat);
+    }
+    return set.size > 1 ? ['Alle', ...Array.from(set)] : [];
+  }, [activeModuleData]);
+
+  const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return activeModuleData.tasks.filter((t) => {
+      if (selectedCategory !== 'Alle' && getTaskCategory(t.id) !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q)
+      );
+    });
+  }, [activeModuleData, searchQuery, selectedCategory]);
+
+  const handleRandomTask = () => {
+    const pool = filteredTasks.filter((t) => t.isActive);
+    const candidates = pool.length > 0 ? pool : activeModuleData.tasks.filter((t) => t.isActive);
+    if (candidates.length === 0) return;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    onSelectTask(pick.id);
+  };
+
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 py-6 animate-fadeIn" id="module-selector-dashboard">
-      <div className="text-center mb-10">
-        <h2 className="text-3xl md:text-4xl font-extrabold font-display text-theme-primary mb-3">
-          Wähle ein Modul aus
+    <div className="w-full max-w-5xl mx-auto animate-fadeIn" id="module-selector-dashboard">
+      <div className="mb-6">
+        <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary mb-1.5">
+          Module &amp; Aufgabentypen
         </h2>
-        <p className="text-theme-secondary text-sm md:text-base max-w-xl mx-auto font-medium">
-          Wähle das Modul und den Aufgabetyp, den du heute üben möchtest. Jede Aufgabe wird bei Klick frisch generiert!
+        <p className="text-theme-muted text-sm max-w-xl">
+          Wähle ein Fach und starte direkt eine frisch generierte Übungsaufgabe.
         </p>
       </div>
 
       {/* Module Navigation Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {modules.map((mod) => {
           const isSelected = mod.id === activeModule;
+          const activeCount = mod.tasks.filter((t) => t.isActive).length;
           return (
             <button
               key={mod.id}
+              type="button"
               onClick={() => onActiveModuleChange(mod.id)}
-              className={`p-5 rounded-2xl border text-left flex flex-col justify-between cursor-pointer transition-all shadow-sm min-h-[175px] ${
+              className={`p-4 rounded-2xl border text-left flex flex-col justify-between cursor-pointer transition-all min-h-[152px] ${
                 isSelected
-                  ? 'bg-purple-500/10 border-purple-500/50 shadow-md shadow-purple-500/10'
-                  : 'bg-theme-card border-theme-border hover:brightness-95 dark:hover:brightness-110'
+                  ? 'bg-violet-500/10 border-violet-500/45 shadow-sm ring-1 ring-violet-500/20'
+                  : 'surface-card hover:border-violet-500/30'
               }`}
               id={`module-btn-${mod.id}`}
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2.5 bg-theme-input rounded-xl border border-theme-border">
+              <div className="flex items-center justify-between mb-3">
+                <div className="p-2 bg-theme-bg rounded-lg border border-theme-border">
                   {mod.icon}
                 </div>
-                {isSelected && (
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse" />
-                )}
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  activeCount > 0
+                    ? 'bg-theme-bg border-theme-border text-theme-muted'
+                    : 'bg-theme-bg border-theme-border/60 text-theme-muted/70'
+                }`}>
+                  {activeCount > 0 ? `${activeCount} Typen` : 'WIP'}
+                </span>
               </div>
               <div>
-                <h3 className={`font-extrabold font-display text-xl transition-colors ${
-                  isSelected ? 'text-purple-650 dark:text-purple-400' : 'text-theme-primary'
+                <h3 className={`font-bold font-display text-lg tracking-tight transition-colors ${
+                  isSelected ? 'text-violet-600 dark:text-violet-400' : 'text-theme-primary'
                 }`}>
                   {mod.abbreviation}
                 </h3>
-                <span className="text-xs font-bold text-theme-secondary block mt-0.5 mb-1.5 leading-none">
+                <span className="text-xs font-semibold text-theme-secondary block mt-0.5 mb-1 leading-tight">
                   {mod.name}
                 </span>
-                <p className="text-theme-muted text-[10px] leading-relaxed line-clamp-2 font-medium">
+                <p className="text-theme-muted text-[11px] leading-relaxed line-clamp-2">
                   {mod.description}
                 </p>
               </div>
@@ -541,66 +612,135 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       </div>
 
       {/* Tasks Section for the Active Module */}
-      <div className="glass-panel rounded-3xl p-6 md:p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <BookOpen className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-          <h3 className="text-lg font-bold font-display text-theme-primary">
-            Aufgabentypen in "{activeModuleData.name} ({activeModuleData.abbreviation})"
-          </h3>
+      <div className="glass-panel rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-theme-border">
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+            <h3 className="text-base font-semibold font-display text-theme-primary">
+              {activeModuleData.name} ({activeModuleData.abbreviation})
+            </h3>
+            <span className="text-xs text-theme-muted font-medium">
+              · {filteredTasks.filter((t) => t.isActive).length} verfügbar
+            </span>
+          </div>
+          {moduleHasActiveTasks && (
+            <button
+              type="button"
+              onClick={handleRandomTask}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold rounded-lg transition-colors shadow-sm cursor-pointer self-start sm:self-auto"
+            >
+              <Shuffle className="w-3.5 h-3.5" aria-hidden="true" /> Zufällige Aufgabe
+            </button>
+          )}
         </div>
+
+        {/* Search & Category Filter Bar */}
+        {moduleHasActiveTasks && activeModuleData.tasks.length > 4 && (
+          <div className="space-y-3 mb-5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-theme-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Aufgabentyp suchen (z. B. Dijkstra, Eigenwert, AVL, Matrix...)"
+                aria-label="Aufgabentyp suchen"
+                className="w-full pl-9 pr-9 py-2 bg-theme-input border border-theme-border rounded-xl text-xs sm:text-sm text-theme-primary placeholder:text-theme-muted/70 focus:border-violet-500 transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Suche leeren"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-theme-muted hover:text-theme-primary cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {categories.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {categories.map((cat) => {
+                  const active = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-violet-600 border-violet-600 text-white'
+                          : 'surface-card text-theme-secondary hover:text-theme-primary'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="relative">
           <div
-            className={`grid grid-cols-1 md:grid-cols-2 gap-4 transition-all ${
+            className={`grid grid-cols-1 md:grid-cols-2 gap-3 transition-all ${
               moduleHasActiveTasks ? '' : 'blur-sm opacity-40 pointer-events-none select-none'
             }`}
           >
-            {activeModuleData.tasks.map((task) => (
+            {filteredTasks.map((task) => (
               <div
                 key={task.id}
-                className={`p-5 rounded-2xl border flex flex-col justify-between transition-all ${
+                className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
                   task.isActive
-                    ? 'bg-theme-card hover:brightness-95 dark:hover:brightness-110 border-theme-border hover:border-purple-500/40 group cursor-pointer shadow-sm'
-                    : 'bg-theme-card/30 border-theme-border/30 opacity-55'
+                    ? 'surface-card hover:border-violet-500/40 hover:-translate-y-0.5 group cursor-pointer'
+                    : 'bg-theme-card/40 border-theme-border/40 opacity-55'
                 }`}
                 onClick={() => task.isActive && onSelectTask(task.id)}
                 id={`task-card-${task.id}`}
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-bold text-theme-primary group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <h4 className="font-semibold text-sm text-theme-primary group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors leading-snug">
                       <LatexTextRenderer text={task.name} />
                     </h4>
                     {task.isActive ? (
-                      <span className="text-xs font-bold px-2.5 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-455 rounded-full border border-emerald-500/20">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full border border-emerald-500/20 shrink-0">
                         Aktiv
                       </span>
                     ) : (
-                      <div className="flex items-center gap-1 text-theme-muted text-xs font-bold">
-                        <Lock className="w-3 h-3" /> Bald
+                      <div className="flex items-center gap-1 text-theme-muted text-[11px] font-medium shrink-0">
+                        <Lock className="w-3 h-3" aria-hidden="true" /> Bald
                       </div>
                     )}
                   </div>
-                  <div className="text-theme-muted text-xs md:text-sm leading-relaxed mb-4 font-medium">
+                  <div className="text-theme-muted text-xs leading-relaxed mb-3">
                     <LatexTextRenderer text={task.description} />
                   </div>
                 </div>
 
                 {task.isActive && (
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-purple-600 dark:text-purple-400 group-hover:text-purple-500 dark:group-hover:text-purple-300 mt-2">
-                    Jetzt starten <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400 mt-1">
+                    Üben <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                   </div>
                 )}
               </div>
             ))}
           </div>
 
+          {moduleHasActiveTasks && filteredTasks.length === 0 && (
+            <div className="py-10 text-center text-sm text-theme-muted">
+              Keine Aufgabentypen für „{searchQuery}“ gefunden.
+            </div>
+          )}
+
           {!moduleHasActiveTasks && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
-              <span className="text-3xl md:text-4xl font-extrabold font-display text-theme-primary/80 tracking-tight">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
+              <span className="text-2xl md:text-3xl font-bold font-display text-theme-primary/85 tracking-tight">
                 Work in Progress
               </span>
-              <span className="text-sm font-bold text-theme-muted">
+              <span className="text-xs font-medium text-theme-muted">
                 An diesem Modul wird noch gearbeitet
               </span>
             </div>

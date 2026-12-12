@@ -75,39 +75,45 @@ export const TasksPage: React.FC<TasksPageProps> = ({
         )}
       </div>
 
-      <div className="w-full lg:w-[350px] shrink-0">
-        <div className="glass-panel rounded-3xl p-5 h-full flex flex-col justify-between min-h-[400px]">
+      <div className="w-full lg:w-[330px] shrink-0">
+        <div className="glass-panel rounded-2xl p-5 h-full flex flex-col justify-between min-h-[400px]">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Trophy className="w-4 h-4 text-purple-650" />
-              <h3 className="font-bold font-display text-sm text-theme-primary">
-                {activeTaskId ? 'Aufgaben-Rangliste' : 'Fach-Rangliste'}
-              </h3>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+                <h3 className="font-semibold font-display text-sm text-theme-primary">
+                  {activeTaskId ? 'Aufgaben-Rangliste' : 'Fach-Rangliste'}
+                </h3>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                Live
+              </span>
             </div>
-            <span className="text-[10px] font-bold text-theme-muted block mb-4 uppercase tracking-wider border-b border-theme-border pb-2">
-              {activeTaskId ? `Typ: ${TASK_LABELS[activeTaskId] || activeTaskId}` : `Modul: ${MODULE_LABELS[activeModuleId] || 'LA - Lineare Algebra'}`}
+            <span className="text-[11px] font-medium text-theme-muted block mb-4 border-b border-theme-border pb-2.5 truncate">
+              {activeTaskId ? TASK_LABELS[activeTaskId] || activeTaskId : MODULE_LABELS[activeModuleId] || 'LA - Lineare Algebra'}
             </span>
 
             {loadingSideLeaderboard ? (
               <div className="flex flex-col items-center justify-center py-16 gap-3">
-                <RefreshCw className="w-6 h-6 text-purple-500 animate-spin" />
-                <p className="text-[10px] text-theme-muted">Rangliste wird geladen...</p>
+                <RefreshCw className="w-5 h-5 text-violet-500 animate-spin" aria-hidden="true" />
+                <p className="text-xs text-theme-muted">Rangliste wird geladen...</p>
               </div>
             ) : sideLeaderboard.length > 0 ? (
-              <div className="space-y-2 max-h-[450px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                 {sideLeaderboard.map((item, idx) => (
                   <LeaderboardRow key={idx} item={item} rank={idx} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 text-theme-muted text-xs">
-                Noch keine Einträge vorhanden. Löse Aufgaben, um hier zu erscheinen!
+              <div className="text-center py-12 text-theme-muted text-xs leading-relaxed">
+                Noch keine Einträge vorhanden.<br />Löse Aufgaben, um hier zu erscheinen!
               </div>
             )}
           </div>
-          <div className="mt-4 pt-3 border-t border-theme-border flex items-center gap-1.5 text-[10px] text-theme-muted font-medium">
-            <Zap className="w-3.5 h-3.5 text-purple-500 animate-pulse" />
-            <span>Aktualisiert sich live beim Lösen!</span>
+          <div className="mt-4 pt-3 border-t border-theme-border flex items-center gap-1.5 text-[11px] text-theme-muted font-medium">
+            <Zap className="w-3.5 h-3.5 text-violet-500" aria-hidden="true" />
+            <span>Aktualisiert sich automatisch beim Lösen</span>
           </div>
         </div>
       </div>
@@ -117,32 +123,32 @@ export const TasksPage: React.FC<TasksPageProps> = ({
 
 const LeaderboardRow: React.FC<{ item: LeaderboardItem; rank: number }> = ({ item, rank }) => {
   const rankStyle =
-    rank === 0 ? 'bg-amber-500/20 text-amber-600 dark:text-amber-455' :
-    rank === 1 ? 'bg-theme-card border border-theme-border text-theme-secondary font-bold' :
-    rank === 2 ? 'bg-amber-700/20 text-amber-800 dark:text-amber-600' :
-    'bg-theme-card border border-theme-border/50 text-theme-muted font-bold';
+    rank === 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30' :
+    rank === 1 ? 'bg-theme-bg border border-theme-border text-theme-secondary' :
+    rank === 2 ? 'bg-amber-700/15 text-amber-700 dark:text-amber-500 border border-amber-700/25' :
+    'bg-theme-bg border border-theme-border/60 text-theme-muted';
 
   return (
     <div
-      className={`flex items-center justify-between p-3 rounded-xl border text-xs transition-all ${
-        item.isUser ? 'bg-purple-500/10 dark:bg-purple-500/15 border-purple-500/35' : 'bg-theme-card border-theme-border'
+      className={`flex items-center justify-between p-2.5 rounded-xl border text-xs transition-colors ${
+        item.isUser ? 'bg-violet-500/10 border-violet-500/35' : 'bg-theme-card border-theme-border'
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 ${rankStyle}`}>{rank + 1}</span>
-        <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center overflow-hidden border border-theme-border shrink-0">
+        <span className={`w-5 h-5 rounded-md flex items-center justify-center font-semibold text-[10px] shrink-0 tabular-nums ${rankStyle}`}>{rank + 1}</span>
+        <div className="w-7 h-7 rounded-lg bg-violet-500/10 flex items-center justify-center overflow-hidden border border-theme-border shrink-0">
           {item.profilePic ? (
             <img src={item.profilePic} className="w-full h-full object-cover" alt="" />
           ) : (
-            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase">{item.displayName.substring(0, 2)}</span>
+            <span className="text-[10px] font-bold text-violet-600 dark:text-violet-400 uppercase">{item.displayName.substring(0, 2)}</span>
           )}
         </div>
         <div className="truncate">
-          <span className="font-bold text-theme-primary block truncate">{item.displayName}</span>
-          <span className="block text-[9px] text-theme-muted truncate">@{item.username}</span>
+          <span className="font-semibold text-theme-primary block truncate">{item.displayName}</span>
+          <span className="block text-[10px] text-theme-muted truncate">@{item.username}</span>
         </div>
       </div>
-      <div className="flex items-center gap-1 shrink-0 font-extrabold text-theme-primary ml-2">
+      <div className="flex items-center gap-1 shrink-0 font-bold tabular-nums text-theme-primary ml-2">
         <span>{item.solvedCount}</span>
         <span className="text-[10px] text-theme-muted font-normal">pts</span>
       </div>
