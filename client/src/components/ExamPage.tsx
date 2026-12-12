@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square, Printer } from 'lucide-react';
+import { FileText, Clock, Play, ArrowRight, ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trophy, Lock, List, Square, Download } from 'lucide-react';
 import { API_BASE } from '../config';
 import type { UserProfile, TaskData } from '../types';
 import { GenericTaskRunner } from './GenericTaskRunner';
 import { StepTaskRunner } from './StepTaskRunner';
 import { ExamLeaderboardPage } from './ExamLeaderboardPage';
+import { buildExamLatex, downloadLatexFile } from '../utils/examLatexExport';
 
 interface ExamPlanItem {
   taskTypeId: string;
@@ -145,7 +146,15 @@ export const ExamPage: React.FC<ExamPageProps> = ({ user, onOpenAuth }) => {
         />
       )}
       {view === 'result' && result && plan && (
-        <ExamResult result={result} plan={plan} user={user} onBack={() => setView('lobby')} onLeaderboard={() => setView('leaderboard')} />
+        <ExamResult
+          result={result}
+          plan={plan}
+          moduleId={moduleId}
+          durationMin={durationMin}
+          user={user}
+          onBack={() => setView('lobby')}
+          onLeaderboard={() => setView('leaderboard')}
+        />
       )}
       {view === 'leaderboard' && (
         <ExamLeaderboardPage onBack={() => setView('lobby')} />
@@ -301,6 +310,7 @@ interface ExamRunnerProps {
 const ExamRunner: React.FC<ExamRunnerProps> = ({
   user,
   plan,
+  moduleId,
   durationMin,
   results,
   onRecord,
@@ -495,18 +505,22 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
         <button
           type="button"
           onClick={() => {
-            if (viewMode !== 'scroll') {
-              setViewMode('scroll');
-              window.setTimeout(() => window.print(), 150);
-            } else {
-              window.print();
-            }
+            const modLabel = EXAM_MODULES.find((m) => m.id === moduleId)?.label || moduleId;
+            const tex = buildExamLatex({
+              plan,
+              moduleLabel: modLabel,
+              durationMin,
+              getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
+              includeSolutions: false,
+            });
+            const dateSlug = new Date().toISOString().slice(0, 10);
+            downloadLatexFile(`pruefung-${moduleId}-${dateSlug}.tex`, tex);
           }}
-          className="no-print flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
-          title="Alle Aufgaben als Übungsblatt drucken / als PDF speichern"
+          className="flex items-center gap-1.5 px-3 py-2 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+          title="Aufgabenblatt als reine LaTeX-Datei (.tex) herunterladen"
         >
-          <Printer className="w-4 h-4" />
-          <span className="hidden sm:inline">PDF</span>
+          <Download className="w-4 h-4" />
+          <span className="hidden sm:inline">LaTeX (.tex)</span>
         </button>
         <button
           onClick={() => setViewMode((m) => (m === 'paged' ? 'scroll' : 'paged'))}
@@ -903,12 +917,14 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
 interface ExamResultProps {
   result: ExamSubmissionResult;
   plan: ExamPlanItem[];
+  moduleId: string;
+  durationMin: number;
   user: UserProfile;
   onBack: () => void;
   onLeaderboard: () => void;
 }
 
-const ExamResult: React.FC<ExamResultProps> = ({ result, plan, onBack, onLeaderboard }) => {
+const ExamResult: React.FC<ExamResultProps> = ({ result, plan, moduleId, durationMin, onBack, onLeaderboard }) => {
   return (
     <div className="animate-fadeIn" id="exam-page-root">
       <div className="glass-panel rounded-2xl p-6 md:p-10 text-center relative overflow-hidden">
@@ -958,10 +974,21 @@ const ExamResult: React.FC<ExamResultProps> = ({ result, plan, onBack, onLeaderb
         </button>
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={() => {
+            const modLabel = EXAM_MODULES.find((m) => m.id === moduleId)?.label || moduleId;
+            const tex = buildExamLatex({
+              plan,
+              moduleLabel: modLabel,
+              durationMin,
+              getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
+              includeSolutions: true,
+            });
+            const dateSlug = new Date().toISOString().slice(0, 10);
+            downloadLatexFile(`pruefung-${moduleId}-${dateSlug}-mit-loesungen.tex`, tex);
+          }}
           className="flex items-center justify-center gap-2 px-5 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
         >
-          <Printer className="w-4 h-4" /> Drucken / PDF
+          <Download className="w-4 h-4" /> LaTeX (.tex)
         </button>
         <button
           onClick={onBack}

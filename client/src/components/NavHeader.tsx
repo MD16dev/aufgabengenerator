@@ -38,7 +38,7 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
 
   return (
     <header className="w-full border-b border-theme-border bg-theme-bg/80 backdrop-blur-xl sticky top-0 z-40 transition-colors duration-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
         {/* Brand */}
         <button
           type="button"
@@ -63,7 +63,7 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
         <nav
           aria-label="Hauptnavigation"
           id="navigation-tabs-list"
-          className="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-0.5 bg-theme-card border border-theme-border p-1 rounded-xl overflow-x-auto"
+          className="order-3 lg:order-2 w-full lg:w-auto flex flex-wrap items-center justify-center gap-0.5 bg-theme-card border border-theme-border p-1 rounded-xl"
         >
           {visibleTabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -73,7 +73,7 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg whitespace-nowrap transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg whitespace-nowrap transition-all cursor-pointer ${
                   isActive
                     ? 'bg-theme-bg text-theme-primary font-semibold shadow-sm ring-1 ring-theme-border'
                     : 'text-theme-muted hover:text-theme-primary font-medium'
