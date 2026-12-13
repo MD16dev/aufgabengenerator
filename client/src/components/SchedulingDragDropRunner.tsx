@@ -152,7 +152,7 @@ export const SchedulingDragDropRunner: React.FC<SchedulingDragDropRunnerProps> =
 
     const isCorrect =
       slots.length === dd.solution.length &&
-      slots.every((s, i) => s === dd.solution[i]);
+      slots.every((s, i) => (s ?? 'IDLE') === dd.solution[i]);
 
     if (isCorrect) {
       setStatus('correct');
@@ -268,7 +268,7 @@ export const SchedulingDragDropRunner: React.FC<SchedulingDragDropRunnerProps> =
                 ))}
               </div>
               <p className="text-[11px] text-theme-muted mt-3">
-                Tipp: Ein Prozess kann mehrfach (für jeden Burst-Slot) in die Slots gezogen werden. Du kannst einen Prozess auch anklicken – er folgt dann dem Cursor und wird per Klick auf einen Slot platziert.
+                Tipp: Ein Prozess kann mehrfach (für jeden Burst-Slot) in die Slots gezogen werden. Du kannst einen Prozess auch anklicken – er folgt dann dem Cursor und wird per Klick auf einen Slot platziert. Leere Slots zählen als IDLE.
               </p>
             </div>
 
@@ -280,8 +280,9 @@ export const SchedulingDragDropRunner: React.FC<SchedulingDragDropRunnerProps> =
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {slots.map((s, i) => {
-                    const isCorrectSlot = showSolution && s === dd.solution[i];
-                    const isWrongSlot = showSolution && s !== dd.solution[i];
+                    const normalizedSlot = s ?? 'IDLE';
+                    const isCorrectSlot = showSolution && normalizedSlot === dd.solution[i];
+                    const isWrongSlot = showSolution && normalizedSlot !== dd.solution[i];
                     const isPreview = selected && hoverSlot === i;
                     return (
                       <div
