@@ -26,7 +26,9 @@ function computeWaitingTimes(processes: Process[], scheduler: Scheduler, quantum
 
   if (scheduler === 'FIFO') {
     // First-Come-First-Served: Prozesse in Ankunftsreihenfolge.
-    const order = processes.map((_, i) => i).sort((a, b) => processes[a].arrival - processes[b].arrival);
+    const order = processes
+      .map((_, i) => i)
+      .sort((a, b) => processes[a].arrival - processes[b].arrival || a - b);
     let time = 0;
     for (const i of order) {
       // Falls die CPU noch idle ist, springe zur Ankunftszeit.
@@ -85,12 +87,15 @@ function computeWaitingTimes(processes: Process[], scheduler: Scheduler, quantum
       const run = Math.min(quantum, burstLeft[i]);
       time += run;
       burstLeft[i] -= run;
-      // Neu angekommene Prozesse während dieses Runs in die Queue aufnehmen.
+      // Neu angekommene Prozesse während dieses Runs nach Ankunftszeit (dann Prozessnummer) einreihen.
+      const newlyArrived: number[] = [];
       for (let j = 0; j < n; j++) {
         if (endTime[j] === 0 && arrival[j] > time - run && arrival[j] <= time && !queue.includes(j) && j !== i) {
-          queue.push(j);
+          newlyArrived.push(j);
         }
       }
+      newlyArrived.sort((a, b) => arrival[a] - arrival[b] || a - b);
+      for (const j of newlyArrived) queue.push(j);
       if (burstLeft[i] === 0) {
         endTime[i] = time;
         done++;
@@ -193,11 +198,14 @@ export function generateSchedulingWaitTask(): TaskData {
       order.push(`${processes[i].id} (${time}–${time + run})`);
       time += run;
       burstLeft[i] -= run;
+      const newlyArrived: number[] = [];
       for (let j = 0; j < n; j++) {
         if (endTime[j] === 0 && arrival[j] > time - run && arrival[j] <= time && !queue.includes(j) && j !== i) {
-          queue.push(j);
+          newlyArrived.push(j);
         }
       }
+      newlyArrived.sort((a, b) => arrival[a] - arrival[b] || a - b);
+      for (const j of newlyArrived) queue.push(j);
       if (burstLeft[i] === 0) { endTime[i] = time; done++; } else queue.push(i);
     }
   }
@@ -221,12 +229,19 @@ export function generateSchedulingWaitTask(): TaskData {
     + `${buildTableLatex(processes)}`
     + `\\end{gather}`;
 
+  const tieBreakNote =
+    scheduler === 'FIFO'
+      ? 'Bei gleicher Ankunftszeit gilt aufsteigende Prozessnummer (P1 vor P2 usw.).'
+      : scheduler === 'SJF'
+      ? 'Bei gleicher Burst-Zeit gilt frühere Ankunftszeit, dann aufsteigende Prozessnummer.'
+      : 'Bei gleicher Ankunftszeit gilt aufsteigende Prozessnummer; neu ankommende Prozesse werden vor dem zurückgereihten laufenden Prozess eingereiht.';
+
   return {
     type: 'os_scheduling_wait',
     mathQuery,
     answer,
     explanation,
-    prompt: `Berechne die durchschnittliche Wartezeit für das Verfahren ${schedulerName}.`,
+    prompt: `Berechne die durchschnittliche Wartezeit für das Verfahren ${schedulerName}. ${tieBreakNote}`,
     inputHint: 'Gib die durchschnittliche Wartezeit als Dezimalzahl ein (z.B. 5.5).'
   };
 }

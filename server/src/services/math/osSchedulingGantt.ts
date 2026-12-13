@@ -24,8 +24,11 @@ function computeGantt(processes: Process[], scheduler: Scheduler, quantum: numbe
   const n = processes.length;
 
   if (scheduler === 'FIFO') {
-    // First-Come-First-Served: Prozesse in Ankunftsreihenfolge abarbeiten.
-    const order = processes.map((_, i) => i).sort((a, b) => processes[a].arrival - processes[b].arrival);
+    // First-Come-First-Served: Prozesse in Ankunftsreihenfolge abarbeiten
+    // (bei gleicher Ankunft aufsteigende Prozessnummer).
+    const order = processes
+      .map((_, i) => i)
+      .sort((a, b) => processes[a].arrival - processes[b].arrival || a - b);
     const gantt: string[] = [];
     let time = 0;
     for (const i of order) {
@@ -74,11 +77,16 @@ function computeGantt(processes: Process[], scheduler: Scheduler, quantum: numbe
       time++;
     }
     burstLeft[i] -= run;
-    // Neu angekommene Prozesse während dieses Runs in die Queue aufnehmen.
+    // Neu angekommene Prozesse während dieses Runs nach Ankunftszeit (dann Prozessnummer) einreihen.
+    const newlyArrived: number[] = [];
     for (let j = 0; j < n; j++) {
       if (!done[j] && arrival[j] > time - run && arrival[j] <= time && !queue.includes(j) && j !== i) {
-        queue.push(j);
+        newlyArrived.push(j);
       }
+    }
+    newlyArrived.sort((a, b) => arrival[a] - arrival[b] || a - b);
+    for (const j of newlyArrived) {
+      queue.push(j);
     }
     if (burstLeft[i] === 0) {
       done[i] = true;
@@ -111,34 +119,46 @@ export function generateSchedulingGanttTask(): TaskData {
   const scheduler: Scheduler = Math.random() < 0.5 ? 'FIFO' : 'RR';
   const quantum = scheduler === 'RR' ? getRandomInt(2, 5) : 0;
 
-  // 4-6 Prozesse erzeugen.
-  const n = getRandomInt(4, 6);
-  const processes: Process[] = [];
-  for (let i = 0; i < n; i++) {
-    processes.push({
-      id: `P${i + 1}`,
-      arrival: getRandomInt(0, 3),
-      burst: getRandomInt(2, 5),
-    });
+  // 4-6 Prozesse erzeugen, sodass das exakte Gantt-Diagramm natürlich 12-20 Slots lang ist
+  // (niemals künstliche Extra-Slots anhängen oder Bursts abschneiden!).
+  let processes: Process[] = [];
+  let gantt: string[] = [];
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const n = getRandomInt(4, 6);
+    const candidate: Process[] = [];
+    for (let i = 0; i < n; i++) {
+      candidate.push({
+        id: `P${i + 1}`,
+        arrival: i === 0 ? 0 : getRandomInt(0, 4),
+        burst: getRandomInt(2, 4),
+      });
+    }
+    const g = computeGantt(candidate, scheduler, quantum);
+    if (g.length >= 12 && g.length <= 20) {
+      processes = candidate;
+      gantt = g;
+      break;
+    }
   }
-
-  // Gantt-Diagramm (Slot-Belegung) berechnen.
-  let gantt = computeGantt(processes, scheduler, quantum);
-
-  // Sicherstellen, dass die Länge im Bereich 12-20 liegt.
-  while (gantt.length < 12) {
-    // Weitere Prozesse/Wiederholungen anhängen, falls zu kurz.
-    const extra = processes[getRandomInt(0, n - 1)].id;
-    gantt.push(extra);
-  }
-  if (gantt.length > 20) {
-    gantt = gantt.slice(0, 20);
+  if (gantt.length === 0) {
+    // Deterministischer Fallback mit garantiert 14 Slots
+    processes = [
+      { id: 'P1', arrival: 0, burst: 4 },
+      { id: 'P2', arrival: 1, burst: 3 },
+      { id: 'P3', arrival: 2, burst: 4 },
+      { id: 'P4', arrival: 3, burst: 3 },
+    ];
+    gantt = computeGantt(processes, scheduler, quantum);
   }
   const slots = gantt.length;
 
   const algorithmLabel = scheduler === 'FIFO' ? 'FIFO (FCFS)' : `Round Robin (Q=${quantum})`;
+  const tieBreakRule =
+    scheduler === 'FIFO'
+      ? 'Bei gleicher Ankunftszeit gilt aufsteigende Prozessnummer (P1 vor P2 usw.).'
+      : 'Bei gleicher Ankunftszeit gilt aufsteigende Prozessnummer (P1 vor P2 usw.); neu ankommende Prozesse werden vor dem zurückgereihten laufenden Prozess in die Queue eingereiht.';
 
-  const prompt = `Ziehe die Prozesse per Drag-and-Drop in die ${slots} Slots, um das korrekte Gantt-Diagramm für ${algorithmLabel} zu bilden.`;
+  const prompt = `Ziehe die Prozesse per Drag-and-Drop in die ${slots} Slots, um das korrekte Gantt-Diagramm für ${algorithmLabel} zu bilden. ${tieBreakRule} Leere Slots entsprechen IDLE.`;
 
   const mathQuery = `\\text{Gegeben seien folgende Prozesse:} \\\\ ${buildTableLatex(processes)} \\\\ \\\\ ` +
     `\\text{Verfahren: } ${algorithmLabel} \\\\ \\\\ ` +
