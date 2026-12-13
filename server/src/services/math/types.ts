@@ -75,6 +75,17 @@ export interface TaskData {
     /** Aufgabenstellung für den Nutzer. */
     prompt: string;
   };
+  /** Optional digital signal waveform (DatKom line codes). */
+  lineCode?: LineCodeJSON;
+}
+
+export interface LineCodeJSON {
+  encoding: string;
+  bits: string;
+  initialLevel: number;
+  levels: number[];
+  bipolar?: boolean;
+  showInQuestion?: boolean;
 }
 
 /**
@@ -108,8 +119,8 @@ export interface GraphJSON {
   directed: boolean;
   /** Vertex labels, e.g. ["a","b","c"]. */
   vertices: string[];
-  /** Edges with optional weight. */
-  edges: { from: string; to: string; weight?: number }[];
+  /** Edges with optional weight and optional display label. */
+  edges: { from: string; to: string; weight?: number; label?: string }[];
   /**
    * Optional precomputed layout (normalized 0..1 coordinates) so the renderer
    * does not have to run a force layout. If absent, the renderer falls back to

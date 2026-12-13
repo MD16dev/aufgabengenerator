@@ -386,7 +386,7 @@ export function generateSimplex(): TaskData {
       type: 'dsal_opt_simplex',
       mathQuery: `\\max\\ ${targetStr}\\ \\text{ s.t. }\\ ${consStr},\\ x_i \\geq 0.`,
       answer: 'unbeschränkt',
-      prompt: `Lösen Sie das lineare Programm (Simplex): Maximiere ${targetStr} unter den Nebenbedingungen ${consStr} (und $x_i \\geq 0$). Geben Sie die optimale Belegung und den Zielfunktionswert an, oder begründen Sie, warum es keine optimale Lösung gibt.`,
+      prompt: `Lösen Sie das lineare Programm (Simplex): Maximiere $${targetStr}$ unter den Nebenbedingungen $${consStr}$ (und $x_i \\geq 0$). Geben Sie die optimale Belegung und den Zielfunktionswert an, oder begründen Sie, warum es keine optimale Lösung gibt.`,
       inputHint: 'Bei Unbeschränktheit: "unbeschränkt".',
       explanation: ['Das LP ist unbeschränkt: im Simplex-Schritt existiert eine Spalte mit positiven reduzierten Kosten, aber kein positiver Eintrag in der rechten Seite – die Zielfunktion lässt sich beliebig vergrößern.'],
     };
@@ -397,7 +397,7 @@ export function generateSimplex(): TaskData {
     type: 'dsal_opt_simplex',
     mathQuery: `\\max\\ ${targetStr}\\ \\text{ s.t. }\\ ${consStr},\\ x_i \\geq 0.`,
     answer: `${result.x.map((val, idx) => `x${idx + 1}* = ${val.toString()}`).join(', ')}, z = ${result.z.toString()}`,
-    prompt: `Lösen Sie das lineare Programm mit dem Simplex-Algorithmus: Maximiere ${targetStr} unter den Nebenbedingungen ${consStr} (und $x_i \\geq 0$). Geben Sie die optimale Belegung und den Zielfunktionswert an.`,
+    prompt: `Lösen Sie das lineare Programm mit dem Simplex-Algorithmus: Maximiere $${targetStr}$ unter den Nebenbedingungen $${consStr}$ (und $x_i \\geq 0$). Geben Sie die optimale Belegung und den Zielfunktionswert an.`,
     inputHint: 'Format: "x1* = a, x2* = b, z = c" (Brüche als "p/q").',
     explanation: [
       `Wir stellen das LP als Tableau auf: die Nebenbedingungen mit Schlupfvariablen und die Zielfunktion als Zeile der reduzierten Kosten. Pro Iteration wenden wir Gauss-Jordan-Elimination an, um eine Basisvariable gegen eine Nichtbasisvariable auszutauschen.`,

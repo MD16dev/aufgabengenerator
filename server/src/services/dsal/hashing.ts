@@ -237,7 +237,7 @@ export function generateHashingDivisionOpen(): TaskData {
     answer: tableToAnswer(table),
     prompt: `Fügen Sie die Werte nacheinander mit der Divisionsmethode (ohne Sondierung, also Verkettung) in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a, b]; 1: [c]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = k \bmod m', walkthrough: result.walkthrough, table, chaining: true, values, hash: divisionHash(capacity), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = k \\bmod m', walkthrough: result.walkthrough, table, chaining: true, values, hash: divisionHash(capacity), capacity }),
   };
 }
 
@@ -262,7 +262,7 @@ export function generateHashingDivisionLinear(): TaskData {
     answer: tableToAnswer(table),
     prompt: `Fügen Sie die Werte nacheinander mit der Divisionsmethode und linearer Sondierung in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a]; 1: [b]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = k \bmod m,\ h(k) + i', walkthrough: result.walkthrough, table, chaining: false, values, hash: divisionHash(capacity), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = k \\bmod m,\\ h(k) + i', walkthrough: result.walkthrough, table, chaining: false, values, hash: divisionHash(capacity), capacity }),
   };
 }
 
@@ -296,9 +296,9 @@ export function generateHashingDivisionQuadratic(): TaskData {
       `\\text{Werte: }\\{${values.join(', ')}\\}`,
     ].join(' \\\\ '),
     answer: tableToAnswer(table),
-    prompt: `Fügen Sie die Werte nacheinander mit der Divisionsmethode und quadratischer Sondierung (c₁=${c1}, c₂=${c2}) in eine Hash-Tabelle der Länge ${capacity} ein.`,
+    prompt: `Fügen Sie die Werte nacheinander mit der Divisionsmethode und quadratischer Sondierung ($c_1=${c1}, c_2=${c2}$) in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a]; 1: [b]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = k \bmod m,\ h(k) + c_1 i + c_2 i^2', walkthrough: result.walkthrough, table, chaining: false, values, hash: divisionHash(capacity), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = k \\bmod m,\\ h(k) + c_1 i + c_2 i^2', walkthrough: result.walkthrough, table, chaining: false, values, hash: divisionHash(capacity), capacity }),
   };
 }
 
@@ -325,7 +325,7 @@ export function generateHashingMultiplicationOpen(): TaskData {
     answer: tableToAnswer(table),
     prompt: `Fügen Sie die Werte nacheinander mit der Multiplikationsmethode (c=${factor}, ohne Sondierung) in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a, b]; 1: [c]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = \lfloor m \cdot \operatorname{frac}(c \cdot k) \rfloor', walkthrough: result.walkthrough, table, chaining: true, values, hash: multiplicationHash(capacity, factor), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = \\lfloor m \\cdot \\operatorname{frac}(c \\cdot k) \\rfloor', walkthrough: result.walkthrough, table, chaining: true, values, hash: multiplicationHash(capacity, factor), capacity }),
   };
 }
 
@@ -352,7 +352,7 @@ export function generateHashingMultiplicationLinear(): TaskData {
     answer: tableToAnswer(table),
     prompt: `Fügen Sie die Werte nacheinander mit der Multiplikationsmethode (c=${factor}) und linearer Sondierung in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a]; 1: [b]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = \lfloor m \cdot \operatorname{frac}(c \cdot k) \rfloor,\ h(k) + i', walkthrough: result.walkthrough, table, chaining: false, values, hash: multiplicationHash(capacity, factor), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = \\lfloor m \\cdot \\operatorname{frac}(c \\cdot k) \\rfloor,\\ h(k) + i', walkthrough: result.walkthrough, table, chaining: false, values, hash: multiplicationHash(capacity, factor), capacity }),
   };
 }
 
@@ -388,8 +388,8 @@ export function generateHashingMultiplicationQuadratic(): TaskData {
       `\\text{Werte: }\\{${values.join(', ')}\\}`,
     ].join(' \\\\ '),
     answer: tableToAnswer(table),
-    prompt: `Fügen Sie die Werte nacheinander mit der Multiplikationsmethode (c=${factor}) und quadratischer Sondierung (c₁=${c1}, c₂=${c2}) in eine Hash-Tabelle der Länge ${capacity} ein.`,
+    prompt: `Fügen Sie die Werte nacheinander mit der Multiplikationsmethode (c=${factor}) und quadratischer Sondierung ($c_1=${c1}, c_2=${c2}$) in eine Hash-Tabelle der Länge ${capacity} ein.`,
     inputHint: 'Format: "0: [a]; 1: [b]; 2: []; …".',
-    explanation: buildExplanation({ formula: 'h(k) = \lfloor m \cdot \operatorname{frac}(c \cdot k) \rfloor,\ h(k) + c_1 i + c_2 i^2', walkthrough: result.walkthrough, table, chaining: false, values, hash: multiplicationHash(capacity, factor), capacity }),
+    explanation: buildExplanation({ formula: 'h(k) = \\lfloor m \\cdot \\operatorname{frac}(c \\cdot k) \\rfloor,\\ h(k) + c_1 i + c_2 i^2', walkthrough: result.walkthrough, table, chaining: false, values, hash: multiplicationHash(capacity, factor), capacity }),
   };
 }

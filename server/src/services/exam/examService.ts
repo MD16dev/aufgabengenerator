@@ -90,6 +90,37 @@ const TASK_META: Record<string, Omit<ExamTaskMeta, 'taskTypeId'>> = {
   'dsal_graph_unionfind': { category: 'Graphenalgorithmen', workloadMin: 5, maxPoints: 3, autoGraded: false },
   'dsal_graph_kosaraju': { category: 'Graphenalgorithmen', workloadMin: 7, maxPoints: 4, autoGraded: false },
   'dsal_graph_floydwarshall': { category: 'Graphenalgorithmen', workloadMin: 7, maxPoints: 4, autoGraded: false },
+
+  // ---- Datenkommunikation (Schicht 1–4 bis exkl. TCP Congestion Control) ----
+  'datkom_l1_nyquist_shannon': { category: 'Schicht 1: Bitübertragung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l1_latency_bdp_dbm': { category: 'Schicht 1: Bitübertragung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l1_cdm': { category: 'Schicht 1: Bitübertragung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l1_line_codes': { category: 'Schicht 1: Bitübertragung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l1_qam': { category: 'Schicht 1: Bitübertragung', workloadMin: 4, maxPoints: 2, autoGraded: true },
+  'datkom_l2_bit_stuffing': { category: 'Schicht 2: Sicherung', workloadMin: 4, maxPoints: 2, autoGraded: true },
+  'datkom_l2_char_stuffing': { category: 'Schicht 2: Sicherung', workloadMin: 4, maxPoints: 2, autoGraded: true },
+  'datkom_l2_crc': { category: 'Schicht 2: Sicherung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l2_hamming': { category: 'Schicht 2: Sicherung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l2_cross_parity': { category: 'Schicht 2: Sicherung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l2_fec_codebook': { category: 'Schicht 2: Sicherung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l2_per_parity': { category: 'Schicht 2: Sicherung', workloadMin: 4, maxPoints: 2, autoGraded: true },
+  'datkom_l2_arq_efficiency': { category: 'Schicht 2: Sicherung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l2_saw_ber': { category: 'Schicht 2: Sicherung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l2_aloha_csma': { category: 'Schicht 2: Sicherung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l2_collision_window': { category: 'Schicht 2: Sicherung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l2_stp': { category: 'Schicht 2: Sicherung', workloadMin: 8, maxPoints: 4, autoGraded: false },
+  'datkom_l3_subnetting': { category: 'Schicht 3: Vermittlung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l3_nat_table': { category: 'Schicht 3: Vermittlung', workloadMin: 6, maxPoints: 3, autoGraded: false },
+  'datkom_l3_fragmentation': { category: 'Schicht 3: Vermittlung', workloadMin: 6, maxPoints: 3, autoGraded: true },
+  'datkom_l3_ip_header_ipv6': { category: 'Schicht 3: Vermittlung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l3_pmtud': { category: 'Schicht 3: Vermittlung', workloadMin: 6, maxPoints: 3, autoGraded: false },
+  'datkom_l3_distance_vector': { category: 'Schicht 3: Vermittlung', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l3_dv_table': { category: 'Schicht 3: Vermittlung', workloadMin: 8, maxPoints: 4, autoGraded: false },
+  'datkom_l3_dijkstra_routing': { category: 'Schicht 3: Vermittlung', workloadMin: 8, maxPoints: 4, autoGraded: false },
+  'datkom_l3_arp_traceroute': { category: 'Schicht 3: Vermittlung', workloadMin: 6, maxPoints: 3, autoGraded: false },
+  'datkom_l4_tcp_seq_ack': { category: 'Schicht 4: Transport', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l4_tcp_flow_control': { category: 'Schicht 4: Transport', workloadMin: 5, maxPoints: 3, autoGraded: true },
+  'datkom_l4_checksum': { category: 'Schicht 4: Transport', workloadMin: 6, maxPoints: 3, autoGraded: true },
 };
 
 /** Map a module id to the task types that belong to it. */
@@ -100,6 +131,8 @@ function taskTypesForModule(moduleId: string): string[] {
       return ids.filter((id) => id.startsWith('lin_alg') || id.startsWith('calc_'));
     case 'algo_struct':
       return ids.filter((id) => id.startsWith('dsal_'));
+    case 'datkom':
+      return ids.filter((id) => id.startsWith('datkom_l'));
     // BUS / FOSAP are not yet implemented for exam mode.
     default:
       return [];

@@ -4,6 +4,7 @@ import { GenericTaskRunner } from './GenericTaskRunner';
 import { BusTaskRunner } from './BusTaskRunner';
 import { PageTableTaskRunner } from './PageTableTaskRunner';
 import { SchedulingDragDropRunner } from './SchedulingDragDropRunner';
+import { DatkomFlashcardRunner } from './DatkomFlashcardRunner';
 import { LEADERBOARD_MODULE_TASKS } from '../hooks/useLeaderboard';
 import type { LeaderboardItem } from '../types';
 
@@ -29,6 +30,7 @@ const MODULE_LABELS: Record<string, string> = {
   os: 'BUS - Betriebssysteme',
   formal_sys: 'FOSAP - Formale Systeme',
   algo_struct: 'DSAL - Algorithmen & Datenstrukturen',
+  datkom: 'DatKom - Datenkommunikation',
 };
 
 export const TasksPage: React.FC<TasksPageProps> = ({
@@ -54,6 +56,13 @@ export const TasksPage: React.FC<TasksPageProps> = ({
           />
         ) : activeTaskId === 'os_scheduling_gantt' ? (
           <SchedulingDragDropRunner
+            taskType={activeTaskId}
+            user={user}
+            onSolved={onSolved}
+            onBackToSelector={() => setActiveTaskId(null)}
+          />
+        ) : activeTaskId === 'datkom_flashcards' ? (
+          <DatkomFlashcardRunner
             taskType={activeTaskId}
             user={user}
             onSolved={onSolved}

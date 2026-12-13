@@ -163,7 +163,7 @@ export function generateParamDeterminantFiniteField(): TaskData {
     mathQuery,
     answer: formatPoly(det),
     explanation,
-    prompt: `Berechne die Determinante in $\\mathbb{F}_{${p}}$. Gib das Polynom in $a$ an (absteigend geordnet, z.B. 4a^2+1).`,
+    prompt: `Berechne die Determinante in $\\mathbb{F}_{${p}}$. Gib das Polynom in $a$ an (absteigend geordnet, z.B. $4a^2+1$).`,
     inputHint: 'Polynom in a, Koeffizienten modulo ' + p + ' (z.B. 2a+1).'
   };
 }

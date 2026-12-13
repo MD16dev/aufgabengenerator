@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   Trophy,
-  BookOpen,
+  Check,
   Edit,
   Save,
   Camera,
@@ -51,6 +51,7 @@ interface ProfilePageProps {
 const MODULE_LABELS: Record<string, string> = {
   lin_alg: 'Lineare Algebra',
   algo_struct: 'DSAL',
+  datkom: 'Datenkommunikation',
   os: 'Betriebssysteme',
   formal_sys: 'Formale Systeme',
 };
@@ -160,6 +161,38 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   };
 
   const passedExamsCount = stats?.examHistory.filter((e) => e.passed).length ?? 0;
+  const totalExamsCount = stats?.examHistory.length ?? 0;
+  const currentStreak = stats?.currentStreak ?? 0;
+  const longestStreak = stats?.longestStreak ?? 0;
+
+  // Build the last 7 days for the Duolingo-style weekly streak tracker
+  const last7Days = (() => {
+    const activityMap = new Map<string, number>();
+    for (const d of stats?.activity ?? []) {
+      activityMap.set(d.date, d.count);
+    }
+    const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    const result: { date: string; label: string; count: number; isToday: boolean }[] = [];
+    const now = new Date();
+    for (let offset = 6; offset >= 0; offset--) {
+      const dt = new Date(now);
+      dt.setDate(now.getDate() - offset);
+      const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      result.push({
+        date: iso,
+        label: offset === 0 ? 'Heute' : dayNames[dt.getDay()],
+        count: activityMap.get(iso) ?? 0,
+        isToday: offset === 0,
+      });
+    }
+    return result;
+  })();
+
+  const todayCount = last7Days[last7Days.length - 1]?.count ?? 0;
+  const streakActiveToday = todayCount > 0;
+  const streakMilestones = [3, 7, 14, 30, 50, 100, 365];
+  const nextMilestone = streakMilestones.find((m) => m > currentStreak) ?? currentStreak + 30;
+  const milestonePct = Math.min(100, Math.round((currentStreak / nextMilestone) * 100));
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 space-y-5 animate-fadeIn" id="profile-details-panel">
@@ -282,28 +315,123 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </form>
         )}
 
-        {/* Top KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        {/* Duolingo-Style Streak Hero Card */}
+        <div
+          className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 mb-6 border transition-all ${
+            streakActiveToday
+              ? 'bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-rose-500/10 border-amber-500/40 shadow-sm'
+              : currentStreak > 0
+              ? 'bg-gradient-to-br from-amber-500/10 via-theme-card to-theme-card border-amber-500/35'
+              : 'bg-theme-card border-theme-border'
+          }`}
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            {/* Left: Big Flame + Counter + Status */}
+            <div className="flex items-center gap-4">
+              <div
+                className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border ${
+                  streakActiveToday
+                    ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white border-amber-300/60 shadow-lg shadow-orange-500/25'
+                    : currentStreak > 0
+                    ? 'bg-amber-500/15 text-amber-500 border-amber-500/40'
+                    : 'bg-theme-bg text-theme-muted border-theme-border'
+                }`}
+              >
+                <Flame
+                  className={`w-9 h-9 ${streakActiveToday ? 'fill-white/25' : ''}`}
+                  strokeWidth={2.2}
+                />
+              </div>
+
+              <div>
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="text-3xl sm:text-4xl font-extrabold font-display tabular-nums text-theme-primary leading-none">
+                    {currentStreak}
+                  </span>
+                  <span className="text-sm sm:text-base font-bold text-theme-primary">
+                    {currentStreak === 1 ? 'Tag Streak' : 'Tage Streak'}
+                  </span>
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-theme-bg/80 border border-theme-border text-theme-muted">
+                    Rekord: {longestStreak} {longestStreak === 1 ? 'Tag' : 'Tage'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-theme-secondary mt-1.5 font-medium">
+                  {streakActiveToday
+                    ? `Stark! Heute schon ${todayCount} ${todayCount === 1 ? 'Aufgabe' : 'Aufgaben'} gelöst — deine Streak ist gesichert.`
+                    : currentStreak > 0
+                    ? 'Löse heute noch 1 Aufgabe, damit deine Streak nicht abreißt!'
+                    : 'Löse heute deine erste Aufgabe und starte eine neue Lern-Streak!'}
+                </p>
+              </div>
+            </div>
+
+            {/* Right: 7-Day Duolingo Week Circles */}
+            <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5 pt-3 md:pt-0 border-t md:border-t-0 border-theme-border/60">
+              {last7Days.map((day) => {
+                const done = day.count > 0;
+                return (
+                  <div
+                    key={day.date}
+                    title={`${day.date}: ${day.count} ${day.count === 1 ? 'Aufgabe' : 'Aufgaben'}`}
+                    className="flex flex-col items-center gap-1.5"
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all border-2 ${
+                        done
+                          ? 'bg-gradient-to-br from-amber-400 to-orange-500 border-amber-400 text-white shadow-sm shadow-orange-500/20'
+                          : day.isToday
+                          ? 'bg-amber-500/10 border-dashed border-amber-500/60 text-amber-600 dark:text-amber-400'
+                          : 'bg-theme-bg border-theme-border text-theme-muted/40'
+                      }`}
+                    >
+                      {done ? (
+                        <Check className="w-4 h-4 stroke-[3]" />
+                      ) : day.isToday ? (
+                        <Flame className="w-4 h-4 opacity-70" />
+                      ) : (
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                      )}
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        day.isToday
+                          ? 'text-amber-600 dark:text-amber-400 font-bold'
+                          : 'text-theme-muted'
+                      }`}
+                    >
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Milestone progress bar */}
+          <div className="mt-4 pt-3 border-t border-theme-border/50 flex items-center gap-3">
+            <span className="text-[11px] font-semibold text-theme-muted shrink-0">
+              Nächstes Ziel: {nextMilestone} Tage
+            </span>
+            <div className="flex-1 h-2 rounded-full bg-theme-bg/80 overflow-hidden border border-theme-border/50">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500"
+                style={{ width: `${milestonePct}%` }}
+              />
+            </div>
+            <span className="text-[11px] font-bold tabular-nums text-amber-600 dark:text-amber-400 shrink-0">
+              {currentStreak}/{nextMilestone}
+            </span>
+          </div>
+        </div>
+
+        {/* Top KPIs (3 meaningful cards — removed "Aktive Module") */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
           <StatCard
             icon={<Trophy className="w-4 h-4" />}
             color="violet"
             label="Gelöst"
             value={user.solvedCount}
-            sub="Aufgaben"
-          />
-          <StatCard
-            icon={<Flame className="w-4 h-4" />}
-            color="amber"
-            label="Streak"
-            value={`${stats?.currentStreak ?? 0}d`}
-            sub={`Rekord: ${stats?.longestStreak ?? 0} Tage`}
-          />
-          <StatCard
-            icon={<BookOpen className="w-4 h-4" />}
-            color="emerald"
-            label="Module"
-            value={stats?.activeModulesCount ?? 0}
-            sub="aktive Fächer"
+            sub={stats ? `${stats.totalAttempts} Bearbeitungen gesamt` : 'Aufgaben'}
           />
           <StatCard
             icon={<Swords className="w-4 h-4" />}
@@ -311,6 +439,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             label="Duell-Elo"
             value={user.elo}
             sub={`${user.duelWins}S · ${user.duelLosses}N`}
+          />
+          <StatCard
+            icon={<FileText className="w-4 h-4" />}
+            color="emerald"
+            label="Probeklausuren"
+            value={passedExamsCount}
+            sub={
+              totalExamsCount > 0
+                ? `${passedExamsCount} von ${totalExamsCount} bestanden`
+                : 'Noch keine absolviert'
+            }
           />
         </div>
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type RouteView = 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
+export type RouteView = 'home' | 'tasks' | 'wiki' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
 
 export interface RouteState {
   view: RouteView;
   moduleId: string;
   taskId: string | null;
+  wikiArticle: string | null;
   duelId: string | null;
   authOpen: boolean;
   feedbackOpen: boolean;
@@ -18,12 +19,13 @@ export interface RouteState {
   lbTaskModule: string;
 }
 
-const VALID_VIEWS: RouteView[] = ['home', 'tasks', 'leaderboard', 'profile', 'admin', 'duels', 'exam'];
+const VALID_VIEWS: RouteView[] = ['home', 'tasks', 'wiki', 'leaderboard', 'profile', 'admin', 'duels', 'exam'];
 
 const DEFAULT_ROUTE: RouteState = {
   view: 'home',
   moduleId: 'lin_alg',
   taskId: null,
+  wikiArticle: null,
   duelId: null,
   authOpen: false,
   feedbackOpen: false,
@@ -52,6 +54,7 @@ export function parseRoute(search: string = window.location.search, pathname: st
     view,
     moduleId: params.get('module') || DEFAULT_ROUTE.moduleId,
     taskId: params.get('task') || null,
+    wikiArticle: params.get('article') || null,
     duelId: params.get('duel') || null,
     authOpen: bool('auth'),
     feedbackOpen: bool('feedback'),
@@ -71,6 +74,9 @@ export function serializeRoute(route: RouteState): string {
   if (route.view === 'tasks') {
     if (route.moduleId !== DEFAULT_ROUTE.moduleId) params.set('module', route.moduleId);
     if (route.taskId) params.set('task', route.taskId);
+  }
+  if (route.view === 'wiki' && route.wikiArticle) {
+    params.set('article', route.wikiArticle);
   }
   if (route.duelId) params.set('duel', route.duelId);
   if (route.authOpen) params.set('auth', '1');

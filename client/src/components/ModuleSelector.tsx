@@ -24,6 +24,11 @@ function getTaskCategory(taskId: string): string | null {
   if (taskId.startsWith('dsal_graph_')) return 'Graphen';
   if (taskId.startsWith('dsal_hash_')) return 'Hashing';
   if (taskId.startsWith('dsal_opt_')) return 'Optimierung';
+  if (taskId.startsWith('datkom_l1_')) return 'Schicht 1: Bitübertragung';
+  if (taskId.startsWith('datkom_l2_')) return 'Schicht 2: Sicherung';
+  if (taskId.startsWith('datkom_l3_')) return 'Schicht 3: Vermittlung';
+  if (taskId.startsWith('datkom_l4_')) return 'Schicht 4: Transport';
+  if (taskId === 'datkom_flashcards') return 'Wissen (Karteikarten)';
   return null;
 }
 
@@ -504,6 +509,195 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
           id: 'dsal_opt_simplex',
           name: 'Simplex-Algorithmus',
           description: 'Löse ein lineares Programm (Maximierung) mit dem Simplex-Algorithmus.',
+          isActive: true
+        }
+      ]
+    },
+    {
+      id: 'datkom',
+      name: 'Datenkommunikation',
+      abbreviation: 'DatKom',
+      icon: <Network className="w-6 h-6 text-sky-600 dark:text-sky-400" />,
+      description: 'Bitübertragung, Sicherung, Vermittlung & Transport (bis exkl. TCP Congestion Control).',
+      tasks: [
+        {
+          id: 'datkom_flashcards',
+          name: 'DatKom Karteikarten (nach Schicht filterbar)',
+          description: 'Wissens-Karteikarten zu Einführung sowie Schicht 1–4 (ohne TCP Congestion Control).',
+          isActive: true
+        },
+        {
+          id: 'datkom_l1_nyquist_shannon',
+          name: 'Nyquist & Shannon (Bandbreite & Datenrate)',
+          description: 'Berechne Bandbreite, Shannon-Kapazität, effektive Datenrate und Audio-Abtastrate.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l1_latency_bdp_dbm',
+          name: 'Latenz, BDP & Dämpfung (dBm)',
+          description: 'Signallaufzeit, Bits auf der Leitung (Bandwidth-Delay-Product) und Sendeleistung in mW.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l1_cdm',
+          name: 'Code Division Multiplexing (CDM)',
+          description: 'Überlagerung und Dekodierung orthogonaler Spreizcodes via Skalarprodukt.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l1_line_codes',
+          name: 'Leitungscodes (SVG-Signalverlauf)',
+          description: 'Dekodiere Bi-Phase-S, NRZ-M, Manchester, RZ und AMI direkt aus dem Signaldiagramm.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l1_qam',
+          name: '8-QAM Konstellation & Modulation',
+          description: 'Dekodiere 8-QAM-Symbole (Phase $\\varphi$ und Amplitude $A$) in Bitfolgen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_bit_stuffing',
+          name: 'Bit-Stuffing & Entstuffing (HDLC)',
+          description: 'Codetransparenz mit Flag 01111110: Nutzdaten stuffen und wieder entstuffen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_char_stuffing',
+          name: 'Character-Stuffing (STX/ETX/DLE)',
+          description: 'Rahmenbildung mit DLE STX / DLE ETX und Maskierung von DLE-Zeichen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_crc',
+          name: 'CRC-Prüfsumme berechnen',
+          description: 'Polynomdivision modulo 2 (XOR) mit gegebenem Generatorpolynom $G(x)$.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_hamming',
+          name: 'Hamming-Code (Codierung & Syndrom)',
+          description: 'Hamming-Codewort mit gerader Parität berechnen oder 1-Bit-Fehlerposition bestimmen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_cross_parity',
+          name: '2D-Kreuzparität (Berechnung & Fehlerort)',
+          description: 'Zeilen-/Spaltenparität einer $4\\times 4$-Matrix berechnen oder gekipptes Bit lokalisieren.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_fec_codebook',
+          name: 'FEC-Codebuch & Hamming-Distanz',
+          description: 'Minimalen Hamming-Abstand bestimmen und fehlerhafte Bitfolgen per Nearest-Neighbor dekodieren.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_per_parity',
+          name: 'Paketfehlerrate (PER)',
+          description: 'Berechne die Paketfehlerrate aus Bitfehlerrate (BER) und Paketlänge.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_arq_efficiency',
+          name: 'Stop-and-Wait, Sliding-Window & HDLC',
+          description: 'Nutzdatenrate bei Stop-and-Wait, Go-Back-N-Auslastung und HDLC-Sequenznummern.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_saw_ber',
+          name: 'Stop-and-Wait mit Bitfehlern (BER)',
+          description: 'Mittlere Nutzdatenrate bei Stop-and-Wait mit ACK/NAK und gegebener Bitfehlerrate.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_aloha_csma',
+          name: 'ALOHA, CSMA/CD & Token-Ring',
+          description: 'Durchsatz bei (Slotted) ALOHA, CSMA/CD-Mindestrahmenlänge und Token-Ring-Umlaufzeit.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_collision_window',
+          name: 'Kollisionsfenster (ALOHA & CSMA/CD)',
+          description: 'Bestimme das genaue Kollisionszeitfenster zwischen zwei Stationen auf Bus oder Funkkanal.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l2_stp',
+          name: 'Spanning Tree Protocol (Switch-Netz)',
+          description: 'Visuelles 6-Switch-Netz: Root Bridge, IEEE 802.1D-Pfadkosten, Root Ports (RP) & Blocking (BL).',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_subnetting',
+          name: 'IPv4-Subnetting & Longest-Prefix-Match',
+          description: 'Routing-Entscheidung via Longest-Prefix-Match sowie Netz- und Broadcast-Adressen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_nat_table',
+          name: 'NAT-Abbildungstabelle (NAPT)',
+          description: 'Port-Kollisionen erkennen, globale Ports zuordnen und Rückpakete an lokale IPs übersetzen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_fragmentation',
+          name: 'IPv4-Fragmentierung',
+          description: 'Berechne Fragmentanzahl, Total Length und Fragment Offset (8-Byte-Einheiten) für gegebene MTU.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_ip_header_ipv6',
+          name: 'IPv4-Hex-Header & IPv6-Kürzung',
+          description: 'Quell-IP und Hop-Count (TTL) aus Hex-Dump lesen oder IPv6-Adressen kanonisch kürzen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_pmtud',
+          name: 'Path MTU Discovery (PMTUD-Graph)',
+          description: 'Visueller Graph mit (Latenz, MTU): kürzesten Pfad und Flaschenhals-MTU bestimmen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_distance_vector',
+          name: 'Distance-Vector-Update (Bellman-Ford)',
+          description: 'Minimale Pfadkosten und Next Hop aus empfangenen Abstandsvektoren berechnen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_dv_table',
+          name: 'Distance-Vector-Tabelle (Mehrere Runden)',
+          description: 'Visuelles 6-Router-Netz: synchrone Weiterleitungstabellen über Runde 1 und Runde 2 verfolgen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_dijkstra_routing',
+          name: 'Link-State-Routing (Dijkstra-Tabelle)',
+          description: 'Visuelles 6-Router-Netz: Dijkstra-Fixierungsreihenfolge, Pfadkosten & Next Hop bestimmen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l3_arp_traceroute',
+          name: 'ARP-Ablauf & Traceroute (Multi-Router)',
+          description: 'Visuelle Router-Kette: ARP-Requests bei leeren Caches sowie Traceroute-TTLs & ICMP-Antworten.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l4_tcp_seq_ack',
+          name: 'TCP Sequenz- & ACK-Nummern',
+          description: 'Three-Way-Handshake und kumulative ACK-Nummern beim TCP-Datenaustausch.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l4_tcp_flow_control',
+          name: 'TCP Flusskontrolle (Sliding Window)',
+          description: 'Advertised Window (rwnd) und noch sendbare Bytes aus Puffer- und Zeigerständen berechnen.',
+          isActive: true
+        },
+        {
+          id: 'datkom_l4_checksum',
+          name: 'Internet-Prüfsumme (UDP/TCP)',
+          description: '16-Bit-Einerkomplement-Summe mit End-Around-Carry und Bit-Invertierung berechnen.',
           isActive: true
         }
       ]

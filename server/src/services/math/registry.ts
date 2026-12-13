@@ -81,13 +81,57 @@ import {
   generateLCS,
   generateSimplex,
 } from '../dsal/optimization';
+import {
+  generateNyquistShannon,
+  generateLatencyBdpDbm,
+  generateCDM,
+  generateLineCodes,
+  generateQamModulation,
+} from '../datkom/physicalLayer';
+import {
+  generateBitStuffing,
+  generateCRC,
+  generateHammingCode,
+  generatePerParity,
+  generateArqEfficiency,
+  generateAlohaCsma,
+} from '../datkom/dataLinkLayer';
+import {
+  generateCharStuffing,
+  generateCrossParity,
+  generateFecCodebook,
+  generateStopAndWaitBer,
+  generateCollisionWindow,
+  generateSpanningTreeProtocol,
+} from '../datkom/dataLinkAdvanced';
+import {
+  generateSubnettingLpm,
+  generateIpFragmentation,
+  generateIpHeaderIpv6,
+  generateDistanceVector,
+} from '../datkom/networkLayer';
+import {
+  generateNatTable,
+  generatePathMtuDiscovery,
+  generateDvMultiRoundTable,
+  generateDijkstraRouting,
+  generateArpTraceroute,
+} from '../datkom/networkAdvanced';
+import {
+  generateTcpSeqAck,
+  generateTcpFlowControl,
+  generateInternetChecksum,
+} from '../datkom/transportLayer';
+import { generateDatkomFlashcard } from '../datkom/flashcards';
 
 /**
  * Registry mapping a task type id (sent by the frontend) to its generator
  * function. To add a new task type, implement the generator in its own module
  * and register it here — no controller or route changes required.
  */
-export const taskGenerators: Record<string, () => TaskData | Promise<TaskData>> = {
+export type TaskGeneratorFn = (query?: Record<string, unknown>) => TaskData | Promise<TaskData>;
+
+export const taskGenerators: Record<string, TaskGeneratorFn> = {
   'lin_alg_det': generateDeterminant,
   'lin_alg_det3x3': generateDeterminant3x3,
   'lin_alg_matmul': generateMatrixMultiplication,
@@ -166,9 +210,40 @@ export const taskGenerators: Record<string, () => TaskData | Promise<TaskData>> 
   'dsal_opt_knapsack': generateKnapsack,
   'dsal_opt_lcs': generateLCS,
   'dsal_opt_simplex': generateSimplex,
+  // DatKom — Datenkommunikation (Schicht 1–4 bis exkl. TCP Congestion Control)
+  'datkom_l1_nyquist_shannon': generateNyquistShannon,
+  'datkom_l1_latency_bdp_dbm': generateLatencyBdpDbm,
+  'datkom_l1_cdm': generateCDM,
+  'datkom_l1_line_codes': generateLineCodes,
+  'datkom_l1_qam': generateQamModulation,
+  'datkom_l2_bit_stuffing': generateBitStuffing,
+  'datkom_l2_char_stuffing': generateCharStuffing,
+  'datkom_l2_crc': generateCRC,
+  'datkom_l2_hamming': generateHammingCode,
+  'datkom_l2_cross_parity': generateCrossParity,
+  'datkom_l2_fec_codebook': generateFecCodebook,
+  'datkom_l2_per_parity': generatePerParity,
+  'datkom_l2_arq_efficiency': generateArqEfficiency,
+  'datkom_l2_saw_ber': generateStopAndWaitBer,
+  'datkom_l2_aloha_csma': generateAlohaCsma,
+  'datkom_l2_collision_window': generateCollisionWindow,
+  'datkom_l2_stp': generateSpanningTreeProtocol,
+  'datkom_l3_subnetting': generateSubnettingLpm,
+  'datkom_l3_nat_table': generateNatTable,
+  'datkom_l3_fragmentation': generateIpFragmentation,
+  'datkom_l3_ip_header_ipv6': generateIpHeaderIpv6,
+  'datkom_l3_pmtud': generatePathMtuDiscovery,
+  'datkom_l3_distance_vector': generateDistanceVector,
+  'datkom_l3_dv_table': generateDvMultiRoundTable,
+  'datkom_l3_dijkstra_routing': generateDijkstraRouting,
+  'datkom_l3_arp_traceroute': generateArpTraceroute,
+  'datkom_l4_tcp_seq_ack': generateTcpSeqAck,
+  'datkom_l4_tcp_flow_control': generateTcpFlowControl,
+  'datkom_l4_checksum': generateInternetChecksum,
+  'datkom_flashcards': generateDatkomFlashcard,
   // ...new task types go here
 };
 
-export function getTaskGenerator(type: string): (() => TaskData | Promise<TaskData>) | undefined {
+export function getTaskGenerator(type: string): TaskGeneratorFn | undefined {
   return taskGenerators[type];
 }

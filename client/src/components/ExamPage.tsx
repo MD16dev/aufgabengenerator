@@ -43,6 +43,7 @@ type ExamView = 'lobby' | 'runner' | 'review' | 'result' | 'leaderboard';
 const EXAM_MODULES: { id: string; label: string; enabled: boolean }[] = [
   { id: 'lin_alg', label: 'Lineare Algebra', enabled: true },
   { id: 'algo_struct', label: 'Algorithmen & Datenstrukturen', enabled: true },
+  { id: 'datkom', label: 'Datenkommunikation (DatKom)', enabled: true },
   { id: 'os', label: 'Betriebssysteme (BUS)', enabled: false },
   { id: 'formal_sys', label: 'Formale Systeme (FOSAP)', enabled: false },
 ];
