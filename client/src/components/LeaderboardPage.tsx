@@ -28,6 +28,7 @@ const MODULES: { value: string; label: string }[] = [
   { value: 'Betriebssysteme', label: 'BUS' },
   { value: 'Formale Systeme', label: 'FOSAP' },
   { value: 'Algorithmen & Datenstrukturen', label: 'DSAL' },
+  { value: 'Datenkommunikation', label: 'DatKom' },
 ];
 
 export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({

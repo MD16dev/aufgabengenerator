@@ -1,8 +1,8 @@
-import { GraduationCap, Home, BookOpen, Trophy, User, ShieldCheck, LogIn, LogOut, RefreshCw, MessageSquare, HelpCircle, Swords, FileText } from 'lucide-react';
+import { GraduationCap, Home, BookOpen, BookMarked, Trophy, User, ShieldCheck, LogIn, LogOut, RefreshCw, MessageSquare, HelpCircle, Swords, FileText } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import type { UserProfile } from '../types';
 
-type TabType = 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
+type TabType = 'home' | 'tasks' | 'wiki' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
 
 interface NavHeaderProps {
   activeTab: TabType;
@@ -20,6 +20,7 @@ interface NavHeaderProps {
 const TABS: { id: TabType; label: string; icon: React.ReactNode }[] = [
   { id: 'home', label: 'Start', icon: <Home className="w-3.5 h-3.5" aria-hidden="true" /> },
   { id: 'tasks', label: 'Aufgaben', icon: <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> },
+  { id: 'wiki', label: 'Wiki', icon: <BookMarked className="w-3.5 h-3.5" aria-hidden="true" /> },
   { id: 'duels', label: 'Duelle', icon: <Swords className="w-3.5 h-3.5" aria-hidden="true" /> },
   { id: 'exam', label: 'Prüfung', icon: <FileText className="w-3.5 h-3.5" aria-hidden="true" /> },
   { id: 'leaderboard', label: 'Ranking', icon: <Trophy className="w-3.5 h-3.5" aria-hidden="true" /> },

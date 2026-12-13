@@ -70,6 +70,36 @@ const TASK_TYPE_NAMES: Record<string, string> = {
   dsal_opt_knapsack: 'Rucksackproblem (DP)',
   dsal_opt_lcs: 'Längste gemeinsame Teilfolge (DP)',
   dsal_opt_simplex: 'Simplex-Algorithmus',
+  datkom_l1_nyquist_shannon: 'Nyquist & Shannon',
+  datkom_l1_latency_bdp_dbm: 'Latenz, BDP & Dämpfung (dBm)',
+  datkom_l1_cdm: 'Code Division Multiplexing (CDM)',
+  datkom_l1_line_codes: 'Leitungscodes (Signalverlauf)',
+  datkom_l1_qam: '8-QAM Konstellation & Modulation',
+  datkom_l2_bit_stuffing: 'Bit-Stuffing & Entstuffing',
+  datkom_l2_char_stuffing: 'Character-Stuffing (STX/ETX/DLE)',
+  datkom_l2_crc: 'CRC-Prüfsumme',
+  datkom_l2_hamming: 'Hamming-Code',
+  datkom_l2_cross_parity: '2D-Kreuzparität',
+  datkom_l2_fec_codebook: 'FEC-Codebuch & Hamming-Distanz',
+  datkom_l2_per_parity: 'Paketfehlerrate (PER)',
+  datkom_l2_arq_efficiency: 'Stop-and-Wait, Sliding-Window & HDLC',
+  datkom_l2_saw_ber: 'Stop-and-Wait mit Bitfehlern (BER)',
+  datkom_l2_aloha_csma: 'ALOHA, CSMA/CD & Token-Ring',
+  datkom_l2_collision_window: 'Kollisionsfenster (ALOHA & CSMA/CD)',
+  datkom_l2_stp: 'Spanning Tree Protocol (Switch-Netz)',
+  datkom_l3_subnetting: 'IPv4-Subnetting & Longest-Prefix-Match',
+  datkom_l3_nat_table: 'NAT-Abbildungstabelle (NAPT)',
+  datkom_l3_fragmentation: 'IPv4-Fragmentierung',
+  datkom_l3_ip_header_ipv6: 'IPv4-Hex-Header & IPv6-Adressen',
+  datkom_l3_pmtud: 'Path MTU Discovery (PMTUD)',
+  datkom_l3_distance_vector: 'Distance-Vector-Update (Bellman-Ford)',
+  datkom_l3_dv_table: 'Distance-Vector-Routing (Mehrere Runden)',
+  datkom_l3_dijkstra_routing: 'Link-State-Routing (Dijkstra-Tabelle)',
+  datkom_l3_arp_traceroute: 'ARP-Ablauf & Traceroute',
+  datkom_l4_tcp_seq_ack: 'TCP Sequenz- & ACK-Nummern',
+  datkom_l4_tcp_flow_control: 'TCP Flusskontrolle (Sliding Window)',
+  datkom_l4_checksum: 'Internet-Prüfsumme (UDP/TCP)',
+  datkom_flashcards: 'DatKom Karteikarten',
 };
 
 /**
@@ -96,6 +126,7 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
     // Auto-create/upsert the TaskType in the DB to ensure constraints match
     const isLinAlg = taskTypeId.startsWith('lin_alg') || taskTypeId.startsWith('calc_');
     const isDSAL = taskTypeId.startsWith('dsal_');
+    const isDatkom = taskTypeId.startsWith('datkom_');
 
     const taskType = await prisma.taskType.upsert({
       where: { id: taskTypeId },
@@ -107,6 +138,8 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
           ? 'Lineare Algebra'
           : isDSAL
           ? 'Algorithmen & Datenstrukturen'
+          : isDatkom
+          ? 'Datenkommunikation'
           : taskTypeId.startsWith('os')
           ? 'Betriebssysteme'
           : 'Allgemein'

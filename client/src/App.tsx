@@ -19,6 +19,7 @@ const AdminPanel = lazy(() => import('./components/AdminPanel'));
 const DuelLobby = lazy(() => import('./components/DuelLobby'));
 const DuelRunner = lazy(() => import('./components/DuelRunner'));
 const ExamPage = lazy(() => import('./components/ExamPage'));
+const WikiPage = lazy(() => import('./components/WikiPage'));
 
 const RouteFallback = () => (
   <div className="flex items-center justify-center py-20 text-theme-muted gap-2 text-xs font-medium">
@@ -27,7 +28,7 @@ const RouteFallback = () => (
   </div>
 );
 
-type TabType = 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
+type TabType = 'home' | 'tasks' | 'wiki' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
 
 export default function App({ initialRoute }: { initialRoute?: RouteState }) {
   const { route, setRoute } = useRoute(initialRoute);
@@ -90,6 +91,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
           os: 'Betriebssysteme',
           formal_sys: 'Formale Systeme',
           algo_struct: 'Algorithmen & Datenstrukturen',
+          datkom: 'Datenkommunikation',
         };
         fetchSideLeaderboard('module', moduleNameMap[activeModuleId] || 'Lineare Algebra');
       }
@@ -180,6 +182,8 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
             onJumpToTask={(taskId) => {
               const moduleId = taskId.startsWith('dsal_')
                 ? 'algo_struct'
+                : taskId.startsWith('datkom_')
+                ? 'datkom'
                 : taskId.startsWith('os_')
                 ? 'os'
                 : 'lin_alg';
@@ -212,6 +216,16 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
 
         {activeTab === 'exam' && (
           <ExamPage user={user} onOpenAuth={() => setRoute({ authOpen: true })} />
+        )}
+
+        {activeTab === 'wiki' && (
+          <WikiPage
+            articleSlug={route.wikiArticle}
+            onSelectArticle={(slug) => setRoute({ view: 'wiki', wikiArticle: slug })}
+            onJumpToTask={(moduleId, taskId) =>
+              setRoute({ view: 'tasks', moduleId, taskId })
+            }
+          />
         )}
         </Suspense>
       </main>

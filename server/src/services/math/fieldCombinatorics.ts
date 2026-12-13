@@ -45,7 +45,7 @@ export function generateVectorSpaceSize(): TaskData {
   const mathQuery = `\\left|\\mathbb{F}_{${q}}^{${m}\\times ${n}}\\right|`;
 
   const explanation = [
-    `Der Raum $\\mathbb{F}_{${q}}^{${m}\\times ${n}}$ besteht aus allen ${m}\\times ${n}$-Matrizen über dem Körper $\\mathbb{F}_{${q}}$.`,
+    `Der Raum $\\mathbb{F}_{${q}}^{${m}\\times ${n}}$ besteht aus allen $${m}\\times ${n}$-Matrizen über dem Körper $\\mathbb{F}_{${q}}$.`,
     `Jeder der $m\\cdot n = ${m * n}$ Matrixeinträge kann unabhängig einen von ${q} Werten aus $\\mathbb{F}_{${q}}$ annehmen.`,
     `Daher gilt:`,
     `$$\\left|\\mathbb{F}_{${q}}^{${m}\\times ${n}}\\right| = q^{m\\cdot n} = ${q}^{${m * n}} = ${size}$$`

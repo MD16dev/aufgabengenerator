@@ -256,7 +256,7 @@ export function generateMatrixInverseField(): TaskData {
   const explanation = [
     `Gesucht ist die inverse Matrix $A^{-1}$ über dem Körper $\\mathbb{F}_{${p}}$, also mit $A\\cdot A^{-1} \\equiv I \\pmod{${p}}$.`,
     `Wir erweitern $A$ zur augmentierten Matrix $[A\\mid I]$ und wenden den Gauß-Jordan-Algorithmus an, wobei alle Rechnungen modulo $p = ${p}$ erfolgen (Division = Multiplikation mit dem modularen Inversen):`,
-    `$${augmentedInvToLatex(A, n)}$$`,
+    `$$${augmentedInvToLatex(A, n)}$$`,
     `Durch Zeilenumformungen (Pivotelement normieren via modularem Inversen, andere Zeilen eliminieren) erhalten wir:`,
     `$$\\left(I \\mid A^{-1}\\right), \\qquad A^{-1} = ${matrixToLatex(Ainv)}$$`,
     `Probe: $A\\cdot A^{-1} \\equiv ${matrixToLatex(I)} \\equiv I \\pmod{${p}}$ ${identityOk ? '✓' : ''}.`
@@ -299,7 +299,7 @@ export function generatePreimageField(): TaskData {
   const explanation = [
     `Gesucht ist das Urbild $\\varphi^{-1}(\\{b\\}) = \\{x\\in\\mathbb{F}_{${p}}^{${n}}\\mid A\\cdot x = b\\}$. Da $A$ invertierbar ist, gibt es genau eine Lösung $x = A^{-1}\\cdot b$.`,
     `Wir lösen das lineare System $A\\cdot x = b$ mit dem Gauß-Algorithmus über $\\mathbb{F}_{${p}}$ (alle Operationen modulo $p = ${p}$):`,
-    `$${augmentedToLatex(A, b)}$$`,
+    `$$${augmentedToLatex(A, b)}$$`,
     `Nach Elimination (Pivotelemente via modularem Inversen normieren, Zeilen addieren) erhalten wir die Lösung:`,
     `$$x = ${vectorToLatex(x)}$$`,
     `Probe: $A\\cdot x \\equiv ${vectorToLatex(Ax)} \\equiv b \\pmod{${p}}$ ${ok ? '✓' : ''}.`

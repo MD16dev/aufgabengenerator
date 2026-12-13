@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MathRenderer, LatexTextRenderer } from './MathRenderer';
 import { TreeRenderer } from './TreeRenderer';
+import { GraphRenderer } from './GraphRenderer';
+import { LineCodeRenderer } from './LineCodeRenderer';
 import { StepTaskRunner } from './StepTaskRunner';
 import { CheckCircle2, XCircle, HelpCircle, ArrowRight, RefreshCw, ArrowLeft, Lock, Eye } from 'lucide-react';
 import { API_BASE } from '../config';
@@ -428,6 +430,22 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
             {task.renderMode === 'tree' && task.tree ? (
               <div className="my-6 p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto" id="task-tree-question">
                 <TreeRenderer tree={task.tree} />
+              </div>
+            ) : null}
+
+            {task.graph ? (
+              <div className="my-6 p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto flex justify-center" id="task-graph-question">
+                <GraphRenderer graph={task.graph} />
+              </div>
+            ) : null}
+
+            {task.lineCode ? (
+              <div className="my-6 p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto" id="task-linecode-question">
+                <LineCodeRenderer
+                  lineCode={task.lineCode}
+                  showSignal={Boolean(task.lineCode.showInQuestion || showSolution || status === 'correct' || solutionMode)}
+                  showBits={Boolean(!task.lineCode.showInQuestion || showSolution || status === 'correct' || solutionMode)}
+                />
               </div>
             ) : null}
 

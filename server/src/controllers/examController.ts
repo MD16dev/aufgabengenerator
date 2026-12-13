@@ -5,7 +5,7 @@ import { buildExamPlan, gradeFromPercentage, ExamPlanItem } from '../services/ex
 import { getExamLeaderboard } from '../services/exam/examLeaderboard';
 import { compileExamToPdf } from '../services/exam/examPdfService';
 
-const VALID_MODULES = ['lin_alg', 'algo_struct', 'os', 'formal_sys'];
+const VALID_MODULES = ['lin_alg', 'algo_struct', 'datkom', 'os', 'formal_sys'];
 const VALID_DURATIONS = [20, 30, 45, 60, 90, 120, 180];
 
 /**
@@ -128,6 +128,7 @@ export const getExamLeaderboardHandler = async (req: AuthenticatedRequest, res: 
 const MODULE_LABELS: Record<string, string> = {
   lin_alg: 'Lineare Algebra',
   algo_struct: 'Algorithmen & Datenstrukturen',
+  datkom: 'Datenkommunikation',
   os: 'Betriebssysteme (BUS)',
   formal_sys: 'Formale Systeme (FOSAP)',
 };
@@ -163,7 +164,7 @@ export const exportExamPdf = async (req: AuthenticatedRequest, res: Response, ne
     const filename = `pruefung-${moduleId}-${dateSlug}${suffix}.pdf`;
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     res.send(pdfBuffer);
   } catch (error) {
     next(error);

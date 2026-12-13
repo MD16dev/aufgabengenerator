@@ -14,7 +14,7 @@ export const getTask = async (req: Request, res: Response, next: NextFunction) =
       return res.status(404).json({ error: { message: `Unbekannter Aufgabentyp: ${taskType}` } });
     }
 
-    const task = await generator();
+    const task = await generator(req.query as Record<string, unknown>);
     res.json(task);
   } catch (error) {
     next(error);

@@ -69,7 +69,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
   // raw label positions first and run a small collision-resolution pass that
   // pushes overlapping labels apart along their perpendicular direction.
   interface EdgeGeom {
-    e: { from: string; to: string; weight?: number };
+    e: { from: string; to: string; weight?: number; label?: string };
     idx: number;
     a: { x: number; y: number };
     b: { x: number; y: number };
@@ -295,10 +295,10 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
                 strokeWidth={strokeW}
                 markerEnd={graph.directed ? `url(#${arrow})` : undefined}
               />
-              {e.weight !== undefined && (() => {
-                const labelStr = String(e.weight);
-                const bgWidth = labelStr.length * 7 + 10;
-                const bgHeight = 16;
+              {(e.label !== undefined || e.weight !== undefined) && (() => {
+                const labelStr = e.label !== undefined ? e.label : String(e.weight);
+                const bgWidth = labelStr.length * 6.8 + 12;
+                const bgHeight = 17;
                 const lx = cx;
                 const ly = cy - loopR - 8;
                 return (
@@ -321,7 +321,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
                       fontWeight="bold"
                       fill={hi ? '#047857' : '#475569'}
                     >
-                      {e.weight}
+                      {labelStr}
                     </text>
                   </g>
                 );
@@ -351,11 +351,11 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
                 markerEnd={graph.directed ? `url(#${arrow})` : undefined}
               />
             )}
-            {e.weight !== undefined && (() => {
-              const labelStr = String(e.weight);
+            {(e.label !== undefined || e.weight !== undefined) && (() => {
+              const labelStr = e.label !== undefined ? e.label : String(e.weight);
               const hasArrow = graph.directed;
-              const bgWidth = labelStr.length * 7 + (hasArrow ? 18 : 10);
-              const bgHeight = 16;
+              const bgWidth = labelStr.length * 6.8 + (hasArrow ? 18 : 12);
+              const bgHeight = 17;
               return (
                 <g>
                   <rect
@@ -372,17 +372,17 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
                     x={hasArrow ? lx - 4 : lx}
                     y={ly + 3}
                     textAnchor="middle"
-                    fontSize="11"
+                    fontSize="10.5"
                     fontWeight="bold"
                     fill={hi ? '#047857' : '#475569'}
                   >
-                    {e.weight}
+                    {labelStr}
                   </text>
                   {hasArrow && (
                     <path
                       d="M -3.5 -2.5 L 2.5 0 L -3.5 2.5 Z"
                       fill={hi ? '#047857' : '#475569'}
-                      transform={`translate(${lx + labelStr.length * 3.5 + 4}, ${ly - 1}) rotate(${angleDeg})`}
+                      transform={`translate(${lx + labelStr.length * 3.4 + 4}, ${ly - 1}) rotate(${angleDeg})`}
                     />
                   )}
                 </g>
@@ -408,9 +408,9 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
             />
             <text
               x={c.x}
-              y={c.y + 5}
+              y={c.y + 4.5}
               textAnchor="middle"
-              fontSize="15"
+              fontSize={v.length > 2 ? '11' : '14'}
               fontWeight="bold"
               fill={hi ? '#ffffff' : '#1e293b'}
             >

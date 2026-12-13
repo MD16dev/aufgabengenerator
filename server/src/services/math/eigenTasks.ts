@@ -274,7 +274,7 @@ export function generateCharPolyExpanded(): TaskData {
     `Wir berechnen $\\chi_A(X) = \\det(X I - A)$. Mit der Spur- und Determinanten-Formel für $3\\times 3$-Matrizen gilt`,
     `$$\\chi_A(X) = X^3 - \\operatorname{tr}(A)\\,X^2 + \\left(\\sum_{i<j}\\lambda_i\\lambda_j\\right)X - \\det(A).$$`,
     `Hier ist $\\operatorname{tr}(A) = ${a}$, $\\sum_{i<j}\\lambda_i\\lambda_j = ${b}$ und $\\det(A) = ${c}$.`,
-    `Einsetzen liefert: $${answer}$$`,
+    `Einsetzen liefert: $$${answer}$$`,
     `Probe: Die Nullstellen dieses Polynoms sind die Eigenwerte $\\lambda_1=${l1},\\;\\lambda_2=${l2},\\;\\lambda_3=${l3}$.`
   ];
 

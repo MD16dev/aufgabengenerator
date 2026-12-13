@@ -75,8 +75,17 @@ export interface TaskStep {
 export interface GraphJSON {
   directed: boolean;
   vertices: string[];
-  edges: { from: string; to: string; weight?: number }[];
+  edges: { from: string; to: string; weight?: number; label?: string }[];
   layout?: { vertex: string; x: number; y: number }[];
+}
+
+export interface LineCodeJSON {
+  encoding: string;
+  bits: string;
+  initialLevel: number;
+  levels: number[];
+  bipolar?: boolean;
+  showInQuestion?: boolean;
 }
 
 /**
@@ -95,6 +104,7 @@ export interface TaskData {
   choices?: ChoiceOption[];
   steps?: TaskStep[];
   graph?: GraphJSON;
+  lineCode?: LineCodeJSON;
   /** Optional explicit task description shown before the solution. */
   taskList?: string[];
 }

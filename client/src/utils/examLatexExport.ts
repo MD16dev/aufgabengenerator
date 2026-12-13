@@ -19,43 +19,80 @@ export async function downloadExamLatexPdf(params: {
   const { moduleId, durationMin, plan, getTask, includeSolutions } = params;
   const token = localStorage.getItem('auth_token');
 
-  const items = plan.map((item, idx) => ({
-    taskTypeId: item.taskTypeId,
-    category: item.category,
-    maxPoints: item.maxPoints,
-    task: getTask(idx, item.taskTypeId),
-  }));
+  // Open tab synchronously before any await so browser popup blockers don't block it.
+  const pdfWindow = window.open('', '_blank');
+  if (pdfWindow) {
+    pdfWindow.document.title = 'PDF wird erstellt...';
+    pdfWindow.document.body.innerHTML =
+      '<p style="font-family:system-ui,sans-serif;padding:2rem;color:#475569;">LaTeX-PDF wird kompiliert…</p>';
+  }
 
-  const response = await fetch(`${API_BASE}/api/exam/export-pdf`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify({
-      moduleId,
-      durationMin,
-      includeSolutions,
-      items,
+  // Ensure every task in the plan has loaded TaskData (fetch any unvisited ones on demand)
+  const items = await Promise.all(
+    plan.map(async (item, idx) => {
+      let task = getTask(idx, item.taskTypeId);
+      if (!task) {
+        try {
+          const taskRes = await fetch(`${API_BASE}/api/tasks/${item.taskTypeId}`);
+          if (taskRes.ok) {
+            task = await taskRes.json();
+          }
+        } catch {
+          // Leave undefined; server will handle gracefully
+        }
+      }
+      return {
+        taskTypeId: item.taskTypeId,
+        category: item.category,
+        maxPoints: item.maxPoints,
+        task,
+      };
     }),
-  });
+  );
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/exam/export-pdf`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        moduleId,
+        durationMin,
+        includeSolutions,
+        items,
+      }),
+    });
+  } catch (err) {
+    pdfWindow?.close();
+    throw err;
+  }
 
   if (!response.ok) {
+    pdfWindow?.close();
     const errData = await response.json().catch(() => ({}));
     throw new Error(errData?.error?.message || 'LaTeX-PDF konnte nicht erstellt werden.');
   }
 
-  const blob = await response.blob();
-  const dateSlug = new Date().toISOString().slice(0, 10);
-  const suffix = includeSolutions ? '-mit-loesungen' : '';
-  const filename = `pruefung-${moduleId}-${dateSlug}${suffix}.pdf`;
+  const rawBlob = await response.blob();
+  const pdfBlob = new Blob([rawBlob], { type: 'application/pdf' });
+  const url = URL.createObjectURL(pdfBlob);
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  if (pdfWindow && !pdfWindow.closed) {
+    pdfWindow.location.href = url;
+  } else {
+    // Fallback if popup was blocked: open in new tab without `download` attribute
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  // Keep the blob URL alive briefly so the browser's PDF viewer can load it cleanly.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

@@ -18,29 +18,49 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ math, block = false 
 };
 
 function renderFormattedText(content: string): React.ReactNode[] {
-  // Convert basic HTML formatting tags to markdown bold/italic
+  // Convert basic HTML formatting tags to markdown bold/italic/code
   const normalized = content
     .replace(/<\/?strong>/gi, '**')
     .replace(/<\/?b>/gi, '**')
     .replace(/<\/?em>/gi, '*')
-    .replace(/<\/?i>/gi, '*');
+    .replace(/<\/?i>/gi, '*')
+    .replace(/<\/?code>/gi, '`');
 
-  const boldParts = normalized.split('**');
-  return boldParts.map((bText, bIdx) => {
-    const isBold = bIdx % 2 === 1;
-    const italicParts = bText.split('*');
-    const renderedItalic = italicParts.map((iText, iIdx) => {
-      const isItalic = iIdx % 2 === 1;
-      if (isItalic) {
-        return <em key={iIdx}>{iText}</em>;
-      }
-      return iText;
-    });
-
-    if (isBold) {
-      return <strong key={bIdx}>{renderedItalic}</strong>;
+  // Split by inline code (`...`) first so characters inside code aren't parsed as bold/italic
+  const codeParts = normalized.split('`');
+  return codeParts.map((cText, cIdx) => {
+    if (cIdx % 2 === 1) {
+      return (
+        <code
+          key={`c-${cIdx}`}
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-theme-bg border border-theme-border font-mono text-[0.86em] text-violet-700 dark:text-violet-300"
+        >
+          {cText}
+        </code>
+      );
     }
-    return <span key={bIdx}>{renderedItalic}</span>;
+
+    const boldParts = cText.split('**');
+    return (
+      <React.Fragment key={`t-${cIdx}`}>
+        {boldParts.map((bText, bIdx) => {
+          const isBold = bIdx % 2 === 1;
+          const italicParts = bText.split('*');
+          const renderedItalic = italicParts.map((iText, iIdx) => {
+            const isItalic = iIdx % 2 === 1;
+            if (isItalic) {
+              return <em key={iIdx}>{iText}</em>;
+            }
+            return iText;
+          });
+
+          if (isBold) {
+            return <strong key={bIdx}>{renderedItalic}</strong>;
+          }
+          return <span key={bIdx}>{renderedItalic}</span>;
+        })}
+      </React.Fragment>
+    );
   });
 }
 

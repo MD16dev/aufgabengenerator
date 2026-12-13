@@ -205,13 +205,13 @@ export function generateSchedulingWaitTask(): TaskData {
   // Erklärung-Schritt-für-Schritt als LaTeX-Strings aufbauen.
   const explanation: string[] = [];
   const schedulerName = scheduler === 'FIFO' ? 'FIFO (FCFS)' : scheduler === 'SJF' ? 'SJF (non-preemptive)' : `Round Robin (Quantum ${quantum})`;
-  explanation.push(`\\text{Verfahren: } ${schedulerName}`);
-  explanation.push(`\\text{Prozesstabelle: } ${buildTableLatex(processes)}`);
-  explanation.push(`\\text{Ausführungsreihenfolge (Gantt): } ${order.join('\\;\\rightarrow\\;')}`);
+  explanation.push(`Verfahren: ${schedulerName}`);
+  explanation.push(`Prozesstabelle: $$${buildTableLatex(processes)}$$`);
+  explanation.push(`Ausführungsreihenfolge (Gantt): ${order.join(' $\\rightarrow$ ')}`);
   // Wartezeit pro Prozess.
   const waitParts = processes.map((p, i) => `${p.id}: ${waiting[i]}`);
-  explanation.push(`\\text{Wartezeiten: } ${waitParts.join(',\\; ')}`);
-  explanation.push(`\\text{Durchschnittliche Wartezeit } = \\frac{${waiting.join('+')}}{${n}} = ${answer}`);
+  explanation.push(`Wartezeiten: ${waitParts.join(', ')}`);
+  explanation.push(`Durchschnittliche Wartezeit: $\\frac{${waiting.join('+')}}{${n}} = ${answer}$`);
 
   // LaTeX nur für die Prozesstabelle. Die Aufgabenstellung ("Berechne die
   // durchschnittliche Wartezeit ...") steht bereits als prompt-Überschrift im

@@ -18,6 +18,7 @@ interface ExamLeaderboardPageProps {
 const MODULES = [
   { id: 'lin_alg', label: 'Lineare Algebra' },
   { id: 'algo_struct', label: 'Algorithmen & Datenstrukturen' },
+  { id: 'datkom', label: 'Datenkommunikation' },
 ];
 
 export const ExamLeaderboardPage: React.FC<ExamLeaderboardPageProps> = ({ onBack }) => {
