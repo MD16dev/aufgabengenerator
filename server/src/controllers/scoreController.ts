@@ -2,6 +2,76 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../utils/db';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+const TASK_TYPE_NAMES: Record<string, string> = {
+  lin_alg_det: '2x2 Determinante',
+  lin_alg_det3x3: '3x3 Determinante (Sarrus)',
+  lin_alg_matmul: 'Matrizenmultiplikation',
+  calc_gl_n_cardinality: 'Kardinalität GL_n(F_p)',
+  calc_param_determinant_finite_field: 'Determinante mit Parameter (F_p)',
+  calc_poly_mapping_matrix: 'Darstellungsmatrix (Polynomräume)',
+  calc_eigenbasis: 'Eigenbasis berechnen',
+  calc_linear_code_parameters: 'Parameter linearer Codes',
+  calc_param_matrix_invertible: 'Invertierbarkeit (Parameter, F_p)',
+  calc_param_matrix_rank: 'Rang (Parameter, F_p)',
+  calc_param_matrix_kernel: 'Kern/Lösungsraum (F_p)',
+  calc_param_matrix_solution_count: 'Lösungsanzahl (F_p)',
+  calc_poly_apply: 'Abbildung anwenden (Polynomraum)',
+  calc_poly_image_basis: 'Basis des Bildes (Polynomraum)',
+  calc_poly_defect: 'Defekt (Polynomraum)',
+  calc_poly_composition: 'Verkettung φ³ (Polynomraum)',
+  calc_charpoly_expanded: 'Charakteristisches Polynom (ausmultipliziert)',
+  calc_charpoly_factored: 'Charakteristisches Polynom (faktoriert)',
+  calc_eigenvalues: 'Eigenwerte & Vielfachheiten',
+  calc_eigenspace: 'Eigenraum berechnen',
+  calc_diagonalizable: 'Diagonalisierbarkeit',
+  calc_linear_code_parity_check: 'Kontrollmatrix (Parity-Check)',
+  calc_linear_code_nearest_neighbor: 'Nearest-Neighbor-Decoding',
+  calc_field_vecspace_size: 'Größe eines Vektorraums über F_q',
+  calc_field_symmetric_count: 'Anzahl symmetrischer Matrizen über F_q',
+  calc_field_rref_rank_count: 'RREF-Matrizen mit festem Rang',
+  calc_matrix_inverse_field: 'Matrizeninversion über F_p',
+  calc_preimage_field: 'Urbild bestimmen über F_p',
+  os_bus_anki: 'BUS Quizfragen',
+  os_page_table: 'Adressübersetzung',
+  os_scheduling_gantt: 'Scheduling: Gantt (Drag&Drop)',
+  os_scheduling_wait: 'Scheduling: Wartezeit',
+  dsal_bst_insert: 'BST: Wert einfügen',
+  dsal_avl_insert: 'AVL-Baum: Wert einfügen',
+  dsal_rb_insert: 'Rot-Schwarz-Baum: Wert einfügen',
+  dsal_btree_insert: 'B-Baum: Wert einfügen',
+  dsal_bst_delete: 'BST: Wert löschen',
+  dsal_avl_delete: 'AVL-Baum: Wert löschen',
+  dsal_rb_delete: 'Rot-Schwarz-Baum: Wert löschen',
+  dsal_btree_delete: 'B-Baum: Wert löschen',
+  dsal_sort_bubble: 'Bubblesort',
+  dsal_sort_insertion: 'Insertionsort',
+  dsal_sort_selection: 'Selectionsort',
+  dsal_sort_quick: 'Quicksort',
+  dsal_sort_merge: 'Mergesort',
+  dsal_sort_heap: 'Heapsort',
+  dsal_sort_counting: 'Countingsort',
+  dsal_sort_bucket: 'Bucketsort',
+  dsal_graph_bfs: 'Breitensuche (BFS)',
+  dsal_graph_dfs: 'Tiefensuche (DFS)',
+  dsal_graph_topo: 'Topologische Sortierung',
+  dsal_graph_dijkstra: 'Dijkstra',
+  dsal_graph_bellmanford: 'Bellman-Ford',
+  dsal_graph_prim: 'Prim (Minimalbaum)',
+  dsal_graph_kruskal: 'Kruskal (Minimalbaum)',
+  dsal_graph_unionfind: 'Union-Find',
+  dsal_graph_kosaraju: 'Kosaraju-Sharir',
+  dsal_graph_floydwarshall: 'Floyd-Warshall',
+  dsal_hash_div_open: 'Hashing: Division + Verkettung',
+  dsal_hash_div_linear: 'Hashing: Division + lineare Sondierung',
+  dsal_hash_div_quadratic: 'Hashing: Division + quadratische Sondierung',
+  dsal_hash_mul_open: 'Hashing: Multiplikation + Verkettung',
+  dsal_hash_mul_linear: 'Hashing: Multiplikation + lineare Sondierung',
+  dsal_hash_mul_quadratic: 'Hashing: Multiplikation + quadratische Sondierung',
+  dsal_opt_knapsack: 'Rucksackproblem (DP)',
+  dsal_opt_lcs: 'Längste gemeinsame Teilfolge (DP)',
+  dsal_opt_simplex: 'Simplex-Algorithmus',
+};
+
 /**
  * Record a correctly solved task for an authenticated user.
  */
@@ -11,7 +81,7 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
       return res.status(401).json({ error: { message: 'Nicht authentifiziert.' } });
     }
 
-    const { taskTypeId, outcome, points } = req.body;
+    const { taskTypeId, outcome } = req.body;
     if (!taskTypeId) {
       return res.status(400).json({ error: { message: 'Bitte taskTypeId angeben.' } });
     }
@@ -20,19 +90,11 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
     // user self-reported whether they had it right). "skipped" is not recorded.
     const resolvedOutcome =
       outcome === 'revealed' ? 'revealed' : 'solved';
-    // Points: a genuine solve is worth 1 point. A revealed task is worth 1 point
-    // ONLY when the user self-reported "Ich hatte es richtig" (outcome "revealed"
-    // with the optional `correct` flag). This keeps the leaderboard reachable for
-    // every task type (stepwise tasks can only be self-assessed) while still
-    // distinguishing genuine solves from self-reported ones in the data.
     const selfReportedCorrect = outcome === 'revealed' && req.body.correct === true;
     const resolvedPoints = resolvedOutcome === 'solved' || selfReportedCorrect ? 1 : 0;
 
     // Auto-create/upsert the TaskType in the DB to ensure constraints match
-    const isLinAlg = (taskTypeId === 'lin_alg_det' || taskTypeId === 'lin_alg_det3x3' || taskTypeId === 'lin_alg_matmul'
-      || taskTypeId === 'calc_gl_n_cardinality' || taskTypeId === 'calc_param_determinant_finite_field'
-      || taskTypeId === 'calc_poly_mapping_matrix' || taskTypeId === 'calc_eigenbasis'
-      || taskTypeId === 'calc_linear_code_parameters');
+    const isLinAlg = taskTypeId.startsWith('lin_alg') || taskTypeId.startsWith('calc_');
     const isDSAL = taskTypeId.startsWith('dsal_');
 
     const taskType = await prisma.taskType.upsert({
@@ -40,101 +102,7 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
       update: {},
       create: {
         id: taskTypeId,
-        name: taskTypeId === 'lin_alg_det' 
-          ? '2x2 Determinante' 
-          : taskTypeId === 'lin_alg_det3x3' 
-          ? '3x3 Determinante (Sarrus)' 
-          : taskTypeId === 'lin_alg_matmul'
-          ? 'Matrizenmultiplikation'
-          : taskTypeId === 'calc_gl_n_cardinality'
-          ? 'Kardinalität GL_n(F_p)'
-          : taskTypeId === 'calc_param_determinant_finite_field'
-          ? 'Determinante mit Parameter (F_p)'
-          : taskTypeId === 'calc_poly_mapping_matrix'
-          ? 'Darstellungsmatrix (Polynomräume)'
-          : taskTypeId === 'calc_eigenbasis'
-          ? 'Eigenbasis berechnen'
-          : taskTypeId === 'calc_linear_code_parameters'
-          ? 'Parameter linearer Codes'
-          : taskTypeId === 'os_bus_anki'
-          ? 'BUS Quizfragen'
-          : taskTypeId === 'os_page_table'
-          ? 'Adressübersetzung'
-          : taskTypeId === 'os_scheduling_gantt'
-          ? 'Scheduling: Gantt (Drag&Drop)'
-          : taskTypeId === 'os_scheduling_wait'
-          ? 'Scheduling: Wartezeit'
-          : taskTypeId === 'dsal_bst_insert'
-          ? 'BST: Wert einfügen'
-          : taskTypeId === 'dsal_avl_insert'
-          ? 'AVL-Baum: Wert einfügen'
-          : taskTypeId === 'dsal_rb_insert'
-          ? 'Rot-Schwarz-Baum: Wert einfügen'
-          : taskTypeId === 'dsal_btree_insert'
-          ? 'B-Baum: Wert einfügen'
-          : taskTypeId === 'dsal_bst_delete'
-          ? 'BST: Wert löschen'
-          : taskTypeId === 'dsal_avl_delete'
-          ? 'AVL-Baum: Wert löschen'
-          : taskTypeId === 'dsal_rb_delete'
-          ? 'Rot-Schwarz-Baum: Wert löschen'
-          : taskTypeId === 'dsal_btree_delete'
-          ? 'B-Baum: Wert löschen'
-          : taskTypeId === 'dsal_sort_bubble'
-          ? 'Bubblesort'
-          : taskTypeId === 'dsal_sort_insertion'
-          ? 'Insertionsort'
-          : taskTypeId === 'dsal_sort_selection'
-          ? 'Selectionsort'
-          : taskTypeId === 'dsal_sort_quick'
-          ? 'Quicksort'
-          : taskTypeId === 'dsal_sort_merge'
-          ? 'Mergesort'
-          : taskTypeId === 'dsal_sort_heap'
-          ? 'Heapsort'
-          : taskTypeId === 'dsal_sort_counting'
-          ? 'Countingsort'
-          : taskTypeId === 'dsal_sort_bucket'
-          ? 'Bucketsort'
-          : taskTypeId === 'dsal_graph_bfs'
-          ? 'Breitensuche (BFS)'
-          : taskTypeId === 'dsal_graph_dfs'
-          ? 'Tiefensuche (DFS)'
-          : taskTypeId === 'dsal_graph_topo'
-          ? 'Topologische Sortierung'
-          : taskTypeId === 'dsal_graph_dijkstra'
-          ? 'Dijkstra'
-          : taskTypeId === 'dsal_graph_bellmanford'
-          ? 'Bellman-Ford'
-          : taskTypeId === 'dsal_graph_prim'
-          ? 'Prim (Minimalbaum)'
-          : taskTypeId === 'dsal_graph_kruskal'
-          ? 'Kruskal (Minimalbaum)'
-          : taskTypeId === 'dsal_graph_unionfind'
-          ? 'Union-Find'
-          : taskTypeId === 'dsal_graph_kosaraju'
-          ? 'Kosaraju-Sharir'
-          : taskTypeId === 'dsal_graph_floydwarshall'
-          ? 'Floyd-Warshall'
-          : taskTypeId === 'dsal_hash_div_open'
-          ? 'Hashing: Division + Verkettung'
-          : taskTypeId === 'dsal_hash_div_linear'
-          ? 'Hashing: Division + lineare Sondierung'
-          : taskTypeId === 'dsal_hash_div_quadratic'
-          ? 'Hashing: Division + quadratische Sondierung'
-          : taskTypeId === 'dsal_hash_mul_open'
-          ? 'Hashing: Multiplikation + Verkettung'
-          : taskTypeId === 'dsal_hash_mul_linear'
-          ? 'Hashing: Multiplikation + lineare Sondierung'
-          : taskTypeId === 'dsal_hash_mul_quadratic'
-          ? 'Hashing: Multiplikation + quadratische Sondierung'
-          : taskTypeId === 'dsal_opt_knapsack'
-          ? 'Rucksackproblem (DP)'
-          : taskTypeId === 'dsal_opt_lcs'
-          ? 'Längste gemeinsame Teilfolge (DP)'
-          : taskTypeId === 'dsal_opt_simplex'
-          ? 'Simplex-Algorithmus'
-          : 'Aufgabe',
+        name: TASK_TYPE_NAMES[taskTypeId] || 'Aufgabe',
         module: isLinAlg
           ? 'Lineare Algebra'
           : isDSAL

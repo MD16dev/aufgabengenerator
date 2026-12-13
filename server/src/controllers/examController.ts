@@ -3,6 +3,7 @@ import { prisma } from '../utils/db';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { buildExamPlan, gradeFromPercentage, ExamPlanItem } from '../services/exam/examService';
 import { getExamLeaderboard } from '../services/exam/examLeaderboard';
+import { compileExamToPdf } from '../services/exam/examPdfService';
 
 const VALID_MODULES = ['lin_alg', 'algo_struct', 'os', 'formal_sys'];
 const VALID_DURATIONS = [20, 30, 45, 60, 90, 120, 180];
@@ -119,6 +120,51 @@ export const getExamLeaderboardHandler = async (req: AuthenticatedRequest, res: 
     const moduleId = typeof module === 'string' && VALID_MODULES.includes(module) ? module : 'lin_alg';
     const leaderboard = await getExamLeaderboard(moduleId, req.user?.userId);
     res.json(leaderboard);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const MODULE_LABELS: Record<string, string> = {
+  lin_alg: 'Lineare Algebra',
+  algo_struct: 'Algorithmen & Datenstrukturen',
+  os: 'Betriebssysteme (BUS)',
+  formal_sys: 'Formale Systeme (FOSAP)',
+};
+
+/**
+ * POST /api/exam/export-pdf
+ * Compiles the exam tasks into a real LaTeX-typeset PDF via `pdflatex`.
+ */
+export const exportExamPdf = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: { message: 'Nicht authentifiziert.' } });
+    }
+
+    const { moduleId, durationMin, includeSolutions, items } = req.body;
+    if (!VALID_MODULES.includes(moduleId)) {
+      return res.status(400).json({ error: { message: 'Ungültiges Modul.' } });
+    }
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: { message: 'Keine Aufgaben zum Exportieren übermittelt.' } });
+    }
+
+    const pdfBuffer = await compileExamToPdf({
+      moduleId,
+      moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+      durationMin: Number(durationMin) || 90,
+      includeSolutions: Boolean(includeSolutions),
+      items,
+    });
+
+    const dateSlug = new Date().toISOString().slice(0, 10);
+    const suffix = includeSolutions ? '-mit-loesungen' : '';
+    const filename = `pruefung-${moduleId}-${dateSlug}${suffix}.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(pdfBuffer);
   } catch (error) {
     next(error);
   }

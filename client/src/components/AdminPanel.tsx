@@ -186,44 +186,47 @@ export const AdminPanel: React.FC = () => {
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 animate-fadeIn">
-      <div className="glass-panel rounded-3xl p-6 md:p-8">
+      <div className="glass-panel rounded-2xl p-6 md:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-bold font-display text-theme-primary mb-1">Admin-Panel</h2>
-            <p className="text-theme-secondary text-sm">
+            <h2 className="text-2xl font-bold font-display tracking-tight text-theme-primary mb-1">Admin-Panel</h2>
+            <p className="text-theme-muted text-sm">
               Feedback, Bug-Reports und Benutzer verwalten
             </p>
           </div>
           <button
+            type="button"
             onClick={section === 'feedback' ? fetchFeedbacks : fetchUsers}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2.5 bg-theme-card hover:brightness-95 dark:hover:brightness-110 border border-theme-border rounded-xl text-theme-secondary hover:text-theme-primary text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2 surface-card rounded-xl text-theme-secondary hover:text-theme-primary text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Aktualisieren
           </button>
         </div>
 
-        <div className="flex gap-2 mb-6 p-1 bg-theme-card border border-theme-border rounded-xl">
+        <div className="flex gap-1.5 mb-6 p-1 bg-theme-card border border-theme-border rounded-xl">
           <button
+            type="button"
             onClick={() => setSection('feedback')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               section === 'feedback'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-theme-secondary hover:text-theme-primary'
+                ? 'bg-theme-bg text-theme-primary shadow-sm ring-1 ring-theme-border'
+                : 'text-theme-muted hover:text-theme-primary'
             }`}
           >
-            <MessageSquare className="w-4 h-4" /> Feedback
+            <MessageSquare className="w-3.5 h-3.5" /> Feedback
           </button>
           <button
+            type="button"
             onClick={() => setSection('users')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               section === 'users'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-theme-secondary hover:text-theme-primary'
+                ? 'bg-theme-bg text-theme-primary shadow-sm ring-1 ring-theme-border'
+                : 'text-theme-muted hover:text-theme-primary'
             }`}
           >
-            <Users className="w-4 h-4" /> Benutzer
+            <Users className="w-3.5 h-3.5" /> Benutzer
           </button>
         </div>
 

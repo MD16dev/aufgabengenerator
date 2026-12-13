@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -7,85 +7,301 @@
 @import "katex/dist/katex.min.css";
 
 @theme {
-  --font-sans: 'Inter', sans-serif;
-  --font-display: 'Outfit', sans-serif;
-  
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', 'Inter', system-ui, sans-serif;
+
   --color-theme-primary: var(--text-primary);
   --color-theme-secondary: var(--text-secondary);
   --color-theme-muted: var(--text-muted);
-  
+
   --color-theme-bg: var(--glass-bg);
   --color-theme-card: var(--card-bg);
   --color-theme-border: var(--glass-border);
   --color-theme-input: var(--input-bg);
+  --color-theme-ring: var(--ring-track);
+  --color-theme-accent: var(--brand-accent);
 }
 
 :root {
-  /* Dark Mode variables (Solid, deep, crisp dark theme) */
-  --bg-gradient: radial-gradient(circle at 100% 0%, #111827 0%, #030712 100%);
-  --text-primary: #f8fafc;
-  --text-secondary: #e2e8f0;
-  --text-muted: #94a3b8;
-  --glass-bg: #1f2937; /* Solid Gray-800 for high readability */
-  --glass-border: #374151; /* Gray-700 */
-  --card-bg: #111827; /* Solid Gray-900 for sub-cards */
-  --input-bg: #111827;
-  --border-muted: #374151;
-  --border-t: #374151;
-  --shadow-color: rgba(0, 0, 0, 0.6);
-  --modal-bg: #111827;
+  /* Theme 1: Clean Dark (Obsidian & Violet) */
+  color-scheme: dark;
+  --canvas-bg: #09090b;
+  --bg-glow: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(124, 58, 237, 0.13), transparent 70%);
+  --bg-dot: rgba(255, 255, 255, 0.035);
+
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+
+  --glass-bg: #111114;
+  --glass-border: #27272a;
+  --glass-highlight: rgba(255, 255, 255, 0.04);
+  --card-bg: #18181b;
+  --card-hover: #202025;
+  --input-bg: #0c0c0f;
+  --ring-track: #27272a;
+
+  --border-muted: #27272a;
+  --border-t: #27272a;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --modal-bg: #111114;
+
+  --brand-accent: #8b5cf6;
+  --brand-emerald: #10b981;
+  --scrollbar-track: #09090b;
+  --scrollbar-thumb: #3f3f46;
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 :root.light {
-  /* Light Mode variables (Solid, clean, high-contrast light theme) */
-  --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-  --text-primary: #0f172a; /* Slate-900 for high-contrast headers */
-  --text-secondary: #334155; /* Slate-700 for body text */
-  --text-muted: #57657a; /* Muted but compliant slate-600 */
-  --glass-bg: #ffffff; /* Pure solid white cards to eliminate gray-on-gray issues */
-  --glass-border: #cbd5e1; /* Gray-300 border */
-  --card-bg: #f1f5f9; /* Solid Gray-100 for sub-cards/items */
+  /* Theme 2: Clean Light (Alabaster & Violet) */
+  color-scheme: light;
+  --canvas-bg: #f4f6f9;
+  --bg-glow: radial-gradient(ellipse 80% 45% at 50% -12%, rgba(109, 40, 217, 0.055), transparent 68%);
+  --bg-dot: transparent;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --glass-bg: #ffffff;
+  --glass-border: #e2e8f0;
+  --glass-highlight: rgba(255, 255, 255, 1);
+  --card-bg: #f8fafc;
+  --card-hover: #f1f5f9;
   --input-bg: #ffffff;
+  --ring-track: #e2e8f0;
+
   --border-muted: #e2e8f0;
-  --border-t: #cbd5e1;
-  --shadow-color: rgba(15, 23, 42, 0.08);
+  --border-t: #e2e8f0;
+  --shadow-color: rgba(15, 23, 42, 0.055);
   --modal-bg: #ffffff;
+
+  --brand-accent: #6d28d9;
+  --brand-emerald: #059669;
+  --scrollbar-track: #f4f6f9;
+  --scrollbar-thumb: #cbd5e1;
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root.theme-plants {
+  /* Theme 3: Plants (Lush Botanical Sage & Forest Green) */
+  color-scheme: light;
+  --canvas-bg: #d9e7d8;
+  --bg-glow: radial-gradient(ellipse 85% 55% at 50% -10%, rgba(22, 101, 52, 0.22), transparent 70%);
+  --bg-dot: rgba(20, 83, 45, 0.08);
+
+  --text-primary: #11261a;
+  --text-secondary: #264634;
+  --text-muted: #4b6b57;
+
+  --glass-bg: #eef5ed;
+  --glass-border: #b3ccb2;
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --card-bg: #e1ede0;
+  --card-hover: #d3e5d2;
+  --input-bg: #f6fbf5;
+  --ring-track: #b7d0b6;
+
+  --border-muted: #b3ccb2;
+  --border-t: #b3ccb2;
+  --shadow-color: rgba(17, 56, 32, 0.12);
+  --modal-bg: #eef5ed;
+
+  --brand-accent: #15803d;
+  --brand-emerald: #047857;
+  --scrollbar-track: #d9e7d8;
+  --scrollbar-thumb: #84ad83;
+
+  /* Remap primary violet/purple/indigo accents to botanical forest green */
+  --color-violet-400: #22c55e;
+  --color-violet-500: #16a34a;
+  --color-violet-600: #15803d;
+  --color-purple-400: #22c55e;
+  --color-purple-500: #16a34a;
+  --color-purple-600: #15803d;
+  --color-indigo-500: #059669;
+  --color-indigo-600: #047857;
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root.theme-coffee {
+  /* Theme 4: Coffee (Warm Café Latte & Roasted Espresso) */
+  color-scheme: light;
+  --canvas-bg: #e8dac8;
+  --bg-glow: radial-gradient(ellipse 85% 55% at 50% -10%, rgba(146, 64, 14, 0.22), transparent 70%);
+  --bg-dot: rgba(120, 53, 15, 0.075);
+
+  --text-primary: #27160c;
+  --text-secondary: #4e3221;
+  --text-muted: #785947;
+
+  --glass-bg: #f5ece0;
+  --glass-border: #d2bda5;
+  --glass-highlight: rgba(255, 250, 244, 0.75);
+  --card-bg: #eadcc9;
+  --card-hover: #dfd0ba;
+  --input-bg: #fbf6ee;
+  --ring-track: #d4bfa7;
+
+  --border-muted: #d2bda5;
+  --border-t: #d2bda5;
+  --shadow-color: rgba(78, 42, 18, 0.13);
+  --modal-bg: #f5ece0;
+
+  --brand-accent: #9a3412;
+  --brand-emerald: #0f766e;
+  --scrollbar-track: #e8dac8;
+  --scrollbar-thumb: #b59879;
+
+  /* Remap primary violet/purple/indigo accents to roasted espresso & amber */
+  --color-violet-400: #d97706;
+  --color-violet-500: #b45309;
+  --color-violet-600: #9a3412;
+  --color-purple-400: #d97706;
+  --color-purple-500: #b45309;
+  --color-purple-600: #9a3412;
+  --color-indigo-500: #92400e;
+  --color-indigo-600: #78350f;
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root.theme-ocean {
+  /* Theme 5: Midnight Ocean (Deep Navy & Luminous Cyan) */
+  color-scheme: dark;
+  --canvas-bg: #060d19;
+  --bg-glow: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(14, 165, 233, 0.22), transparent 70%);
+  --bg-dot: rgba(148, 197, 255, 0.05);
+
+  --text-primary: #f0f9ff;
+  --text-secondary: #cbd5e1;
+  --text-muted: #7da0be;
+
+  --glass-bg: #0c1729;
+  --glass-border: #1e3352;
+  --glass-highlight: rgba(186, 230, 253, 0.06);
+  --card-bg: #112038;
+  --card-hover: #172b4a;
+  --input-bg: #081120;
+  --ring-track: #1e3352;
+
+  --border-muted: #1e3352;
+  --border-t: #1e3352;
+  --shadow-color: rgba(2, 6, 23, 0.55);
+  --modal-bg: #0c1729;
+
+  --brand-accent: #0ea5e9;
+  --brand-emerald: #10b981;
+  --scrollbar-track: #060d19;
+  --scrollbar-thumb: #2b476e;
+
+  /* Remap primary violet/purple/indigo accents to ocean sky & cyan */
+  --color-violet-400: #38bdf8;
+  --color-violet-500: #0ea5e9;
+  --color-violet-600: #0284c7;
+  --color-purple-400: #38bdf8;
+  --color-purple-500: #0ea5e9;
+  --color-purple-600: #0284c7;
+  --color-indigo-500: #06b6d4;
+  --color-indigo-600: #0891b2;
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* Legacy scrollbar fallback for browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* Range slider fallback for browsers without accent-color */
+@supports not (accent-color: auto) {
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--card-bg);
+    border-radius: 9999px;
+    height: 6px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--brand-accent);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: none;
+    background: var(--brand-accent);
+    cursor: pointer;
+  }
 }
 
 body {
   font-family: var(--font-sans);
-  background: var(--bg-gradient);
+  background-color: var(--canvas-bg);
+  background-image:
+    var(--bg-glow),
+    radial-gradient(var(--bg-dot) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+  background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100vh;
   margin: 0;
   overflow-x: hidden;
-  transition: background 0.2s ease, color 0.2s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Glassmorphic/Solid Panel styles */
+/* Accessible focus rings across interactive elements */
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+/* Crisp layered surface panel */
 .glass-panel {
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 10px 25px -5px var(--shadow-color);
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    0 1px 2px 0 rgba(15, 23, 42, 0.04),
+    0 8px 24px -8px var(--shadow-color);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Custom glows */
-.glow-purple {
-  position: relative;
+/* Subtle interactive hover card */
+.surface-card {
+  background: var(--card-bg);
+  border: 1px solid var(--glass-border);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
-.glow-purple::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 20px 2px rgba(147, 51, 234, 0.05);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.glow-purple:hover::after {
-  opacity: 1;
+.surface-card:hover {
+  background: var(--card-hover);
 }
 
 /* Utility Animations */
@@ -94,8 +310,27 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 .animate-fadeIn {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-scaleIn,
+  .onboarding-spotlight,
+  .onboarding-spotlight::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* LaTeX rendering helpers */
@@ -105,14 +340,10 @@ body {
   overflow-y: hidden;
   padding: 0.2em 0;
   max-width: 100%;
-  /* Allow long expressions (e.g. prose-style task descriptions like
-     Union-Find) to wrap instead of forcing a horizontal scrollbar. */
   white-space: normal;
   text-wrap: wrap;
 }
 
-/* Let KaTeX text spans break so long prose descriptions wrap cleanly
-   instead of overflowing horizontally. */
 .katex-display > .katex {
   white-space: normal;
   word-break: break-word;
@@ -122,38 +353,33 @@ body {
   white-space: normal;
   word-break: break-word;
 }
-/* KaTeX's .base uses nowrap + inline-block which prevents wrapping of
-   long prose. Allow it to wrap so task descriptions fit the container. */
 .katex-display > .katex > .katex-html > .base {
   white-space: normal;
   word-break: break-word;
   display: inline;
 }
 
-/* Onboarding: the spotlight "hole" punches through the dim overlay.
-   The element itself is transparent; only its huge box-shadow dims the
-   rest of the page, leaving the targeted area fully visible. */
+/* Onboarding spotlight overlay */
 .onboarding-spotlight {
-  position: absolute;
+  position: fixed;
   border-radius: 16px;
-  box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.78);
+  box-shadow: 0 0 0 9999px rgba(9, 9, 11, 0.72);
   pointer-events: none;
-  transition: top 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              left 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              width 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              height 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-              opacity 0.45s ease;
+  transition: top 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+              left 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+              width 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+              height 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+              opacity 0.3s ease;
   z-index: 50;
 }
 
-/* Subtle pulsing ring around the highlighted element to draw the eye */
 .onboarding-spotlight::after {
   content: '';
   position: absolute;
   inset: -4px;
   border-radius: 18px;
-  border: 2px solid rgba(168, 85, 247, 0.9);
-  box-shadow: 0 0 18px 2px rgba(168, 85, 247, 0.45);
+  border: 2px solid var(--brand-accent);
+  box-shadow: 0 0 16px 2px rgba(139, 92, 246, 0.3);
   animation: onboardingPulse 1.6s ease-in-out infinite;
   pointer-events: none;
 }
@@ -161,4 +387,27 @@ body {
 @keyframes onboardingPulse {
   0%, 100% { opacity: 0.55; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.015); }
+}
+
+/* Clean print / PDF export layout for exams */
+@media print {
+  header,
+  footer,
+  #pomodoro-widget,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .glass-panel,
+  .surface-card {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
 }

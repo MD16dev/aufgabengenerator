@@ -24,7 +24,7 @@ function buildDefaultTitle(category: string, message: string): string {
 }
 
 function buildDefaultBody(feedback: FeedbackItem): string {
-  const label = feedback.category === 'BUG' ? '🐛 Bug-Report' : '💬 Feedback';
+  const label = feedback.category === 'BUG' ? 'Bug-Report' : 'Feedback';
   return `### ${label}\n\n${feedback.message}\n\n---\n* **Erstellt am:** ${new Date(feedback.createdAt).toLocaleString('de-DE')}\n* **Gesendet über:** AufgabenGenerator App`;
 }
 
@@ -32,7 +32,7 @@ export const GitHubIssueModal: React.FC<GitHubIssueModalProps> = ({
   feedback,
   isOpen,
   onClose,
-  onSubmit
+  onSubmit,
 }) => {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -47,11 +47,19 @@ export const GitHubIssueModal: React.FC<GitHubIssueModalProps> = ({
     }
   }, [feedback, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !feedback) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (title.trim().length < 3) {
       setError('Der Titel muss mindestens 3 Zeichen lang sein.');
       return;
@@ -75,82 +83,85 @@ export const GitHubIssueModal: React.FC<GitHubIssueModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fadeIn"
+      onClick={onClose}
+    >
       <div
-        className="relative w-full max-w-lg bg-theme-card border border-theme-border rounded-3xl shadow-2xl p-6 md:p-8 animate-scaleIn"
+        className="relative w-full max-w-lg glass-panel rounded-2xl p-6 sm:p-7 animate-scaleIn"
         role="dialog"
         aria-modal="true"
+        aria-labelledby="gh-issue-modal-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-purple-500 rounded-t-3xl" />
-
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-theme-input text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+          className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-theme-card text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
           aria-label="Schließen"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <h3 className="text-xl font-bold font-display text-theme-primary mb-1 flex items-center gap-2">
+            <h3 id="gh-issue-modal-title" className="text-lg font-bold font-display text-theme-primary flex items-center gap-2">
               <Github className="w-5 h-5" />
               GitHub Issue erstellen
             </h3>
-            <p className="text-theme-muted text-xs font-medium">
-              Passe Titel und Beschreibung an, bevor das Issue erstellt wird.
+            <p className="text-theme-muted text-xs mt-0.5">
+              Passe Titel und Beschreibung an, bevor das Issue angelegt wird.
             </p>
           </div>
 
           {error && (
-            <div className="flex items-start gap-2.5 p-3.5 bg-red-500/10 border border-red-500/20 rounded-xl text-red-600 dark:text-red-400 text-xs font-semibold">
+            <div className="flex items-start gap-2 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 text-xs font-medium">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label htmlFor="issue-title" className="block text-[10px] font-bold text-theme-muted uppercase tracking-wider mb-1.5">
-              Titel <span className="text-red-500">*</span>
+            <label htmlFor="issue-title" className="block text-xs font-medium text-theme-secondary mb-1.5">
+              Titel <span className="text-rose-500">*</span>
             </label>
             <input
               id="issue-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm font-medium focus:outline-none focus:border-purple-500 transition-colors"
+              className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm focus:border-violet-500 transition-colors"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="issue-body" className="block text-[10px] font-bold text-theme-muted uppercase tracking-wider mb-1.5">
-              Beschreibung <span className="text-red-500">*</span>
+            <label htmlFor="issue-body" className="block text-xs font-medium text-theme-secondary mb-1.5">
+              Beschreibung <span className="text-rose-500">*</span>
             </label>
             <textarea
               id="issue-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              rows={10}
-              className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm font-medium focus:outline-none focus:border-purple-500 transition-colors font-mono leading-relaxed"
+              rows={9}
+              className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-xs font-mono leading-relaxed focus:border-violet-500 transition-colors"
               required
             />
           </div>
 
-          <div className="flex gap-3 pt-1">
+          <div className="flex gap-2.5 pt-1">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="flex-1 py-3 px-4 rounded-xl font-bold text-sm bg-theme-input border border-theme-border text-theme-secondary hover:text-theme-primary transition-all cursor-pointer disabled:opacity-50"
+              className="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm surface-card text-theme-secondary hover:text-theme-primary cursor-pointer disabled:opacity-50"
             >
               Abbrechen
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-3 px-4 rounded-xl font-bold text-sm text-white bg-purple-600 hover:bg-purple-500 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm text-white bg-violet-600 hover:bg-violet-500 transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

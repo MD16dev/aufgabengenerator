@@ -1,10 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { X, ArrowRight, ArrowLeft, Check, Compass, BookOpen, HelpCircle, Trophy, Clock, MessageSquare, Calculator, Sparkles } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  X,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  Compass,
+  BookOpen,
+  HelpCircle,
+  Trophy,
+  Clock,
+  Calculator,
+  Sparkles,
+  Swords,
+  FileText,
+  Palette,
+} from 'lucide-react';
+
+type TourTab = 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
 
 interface OnboardingTourProps {
   onClose: () => void;
   /** Called when a step wants to navigate to a specific tab / task. */
-  onNavigate?: (target: { tab: 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin'; taskId?: string | null }) => void;
+  onNavigate?: (target: { tab: TourTab; taskId?: string | null }) => void;
   /** Initial step index (restored from the URL). */
   initialStep?: number;
   /** Called whenever the current step changes (to sync the URL). */
@@ -18,10 +35,10 @@ interface TourStep {
   /** DOM id of the element to highlight. Empty string = centered welcome step. */
   targetId: string;
   /** Where to navigate before showing this step (so the target exists). */
-  navigateTo?: { tab: 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin'; taskId?: string | null };
+  navigateTo?: { tab: TourTab; taskId?: string | null };
 }
 
-interface Coords {
+interface BubbleCoords {
   top: number;
   left: number;
   position: 'bottom' | 'top' | 'center';
@@ -35,218 +52,290 @@ interface SpotlightCoords {
   opacity: number;
 }
 
-export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onClose, onNavigate, initialStep = 0, onStepChange }) => {
-  const [currentStep, setCurrentStep] = useState<number>(initialStep);
-  
-  // Coordinates for the floating speech bubble
-  const [coords, setCoords] = useState<Coords>({
-    top: window.innerHeight / 2 - 150,
-    left: Math.max(16, window.innerWidth / 2 - 200),
-    position: 'center'
-  });
+const BUBBLE_WIDTH = 390;
+const BUBBLE_EST_HEIGHT = 270;
+const MARGIN = 16;
 
-  // Coordinates for the sliding spotlight overlay
+const STEPS: TourStep[] = [
+  {
+    title: 'Willkommen beim AufgabenGenerator',
+    description:
+      'Lerne effizienter für deine Klausuren: 67 dynamische Aufgabentypen für Lineare Algebra, DSAL und Betriebssysteme – inklusive Rechenweg, Prüfungsmodus und Live-Duellen.',
+    icon: <Compass className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
+    targetId: '',
+  },
+  {
+    title: 'Module, Suche & Kategorien',
+    description:
+      'Wähle dein Fach, filtere nach Themen-Kategorien oder suche direkt nach einem Aufgabentyp. Über „Zufällige Aufgabe“ startest du sofort eine gemischte Übung.',
+    icon: <BookOpen className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />,
+    targetId: 'module-selector-dashboard',
+    navigateTo: { tab: 'tasks', taskId: null },
+  },
+  {
+    title: 'Aufgaben lösen & sofort prüfen',
+    description:
+      'Jede Aufgabe wird beim Laden frisch generiert. Gib dein Ergebnis ein und drücke Enter – die Prüfung akzeptiert auch äquivalente Zahlen/Brüche wie 1/2 und 0,5.',
+    icon: <Calculator className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
+    targetId: 'determinant-task-solver',
+    navigateTo: { tab: 'tasks', taskId: 'lin_alg_det' },
+  },
+  {
+    title: 'Rechenweg anzeigen',
+    description:
+      'Kommst du nicht weiter, zeigt „Rechenweg anzeigen“ die komplette Musterlösung in LaTeX. Die Aufgabe wird dann nicht für die Rangliste gewertet – starte einfach die nächste.',
+    icon: <HelpCircle className="w-6 h-6 text-amber-600 dark:text-amber-400" />,
+    targetId: 'show-solution-btn',
+    navigateTo: { tab: 'tasks', taskId: 'lin_alg_det' },
+  },
+  {
+    title: 'Prüfungsmodus (Probeklausuren)',
+    description:
+      'Simuliere realistische Klausuren mit wählbarem Zeitbudget (20–180 Min.), automatischer Auswertung, deutschem Notenschlüssel (1.0–5.0) und Druck-/PDF-Export.',
+    icon: <FileText className="w-6 h-6 text-sky-600 dark:text-sky-400" />,
+    targetId: 'exam-page-root',
+    navigateTo: { tab: 'exam', taskId: null },
+  },
+  {
+    title: 'Echtzeit 1v1-Duelle',
+    description:
+      'Tritt live gegen Kommilitonen an: Beide erhalten dieselbe Aufgabe. Wer das Ziel zuerst erreicht, gewinnt und verbessert sein globales & fachspezifisches Elo-Rating.',
+    icon: <Swords className="w-6 h-6 text-amber-600 dark:text-amber-400" />,
+    targetId: 'duel-lobby-root',
+    navigateTo: { tab: 'duels', taskId: null },
+  },
+  {
+    title: 'Bestenliste & Elo-Ranking',
+    description:
+      'Vergleiche dich gesamt, pro Modul, pro Aufgabentyp oder im Duell-Elo-Ranking mit deinen Kommilitonen.',
+    icon: <Trophy className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
+    targetId: 'leaderboard-ranking-panel',
+    navigateTo: { tab: 'leaderboard', taskId: null },
+  },
+  {
+    title: 'Account, Streak & Prüfungs-Historie',
+    description:
+      'Melde dich an, um deine gelösten Aufgaben, deine Lern-Streak, die 12-Wochen-Heatmap und deine bisherigen Probeklausuren im Profil dauerhaft zu speichern.',
+    icon: <Sparkles className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
+    targetId: 'login-btn',
+    navigateTo: { tab: 'home', taskId: null },
+  },
+  {
+    title: 'Pomodoro-Fokus-Timer',
+    description:
+      'Stelle Fokus- und Pausenzeiten flexibel ein. Das schwebende Widget unten rechts läuft auf jeder Seite mit und erinnert dich mit einem dezenten Signalton.',
+    icon: <Clock className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />,
+    targetId: 'home-pomodoro-panel',
+    navigateTo: { tab: 'home', taskId: null },
+  },
+  {
+    title: 'Themes & Feedback',
+    description:
+      'Wähle dein Lieblings-Theme (Dark, Light, Plants, Coffee oder Ocean). Direkt daneben kannst du jederzeit Bugs/Feedback melden oder diese Tour erneut starten.',
+    icon: <Palette className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
+    targetId: 'theme-toggle-btn',
+    navigateTo: { tab: 'home', taskId: null },
+  },
+];
+
+export const OnboardingTour: React.FC<OnboardingTourProps> = ({
+  onClose,
+  onNavigate,
+  initialStep = 0,
+  onStepChange,
+}) => {
+  const safeInitial = Math.max(0, Math.min(STEPS.length - 1, initialStep));
+  const [currentStep, setCurrentStep] = useState<number>(safeInitial);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const scrolledForStepRef = useRef<number>(-1);
+
+  const [coords, setCoords] = useState<BubbleCoords>(() => ({
+    top: Math.max(MARGIN, window.innerHeight / 2 - BUBBLE_EST_HEIGHT / 2),
+    left: Math.max(MARGIN, window.innerWidth / 2 - BUBBLE_WIDTH / 2),
+    position: 'center',
+  }));
+
   const [spotlightCoords, setSpotlightCoords] = useState<SpotlightCoords>({
     top: window.innerHeight / 2,
     left: window.innerWidth / 2,
     width: 0,
     height: 0,
-    opacity: 0
+    opacity: 0,
   });
 
-  const steps: TourStep[] = [
-    {
-      title: 'Willkommen beim AufgabenGenerator! 🎓',
-      description: 'Lerne effizienter für deine Klausuren! Hier findest du unendlich viele, algorithmisch generierte Übungsaufgaben für Informatik und Mathematik – direkt zum Rechnen und Überprüfen.',
-      icon: <Compass className="w-10 h-10 text-purple-500" />,
-      targetId: ''
-    },
-    {
-      title: 'Fächer & Aufgaben auswählen 📚',
-      description: 'Hier siehst du die verfügbaren Module. Wähle das gewünschte Fach und klicke auf einen aktiven Aufgabetyp wie „2x2 Determinante“. Bei jedem Start wird eine komplett neue Aufgabe generiert!',
-      icon: <BookOpen className="w-10 h-10 text-emerald-500" />,
-      targetId: 'module-selector-dashboard',
-      navigateTo: { tab: 'tasks' }
-    },
-    {
-      title: 'Aufgaben lösen & Punkte sammeln 🧮',
-      description: 'Gib dein Ergebnis ein und prüfe es sofort. Richtig gelöst? Du bekommst Punkte! Kommst du nicht weiter, zeigt „Rechenweg anzeigen“ die Schritte – die Aufgabe wird dann aber nicht für die Bestenliste gewertet.',
-      icon: <Calculator className="w-10 h-10 text-purple-500" />,
-      targetId: 'determinant-task-solver',
-      navigateTo: { tab: 'tasks', taskId: 'lin_alg_det' }
-    },
-    {
-      title: 'Rechenweg anzeigen 💡',
-      description: 'Kommst du bei einer Aufgabe nicht weiter? Über „Rechenweg anzeigen“ siehst du den kompletten Lösungsweg Schritt für Schritt. Achtung: Die Aufgabe wird dann gesperrt und nicht für die Bestenliste gewertet – löse eine neue, um Punkte zu sammeln!',
-      icon: <HelpCircle className="w-10 h-10 text-amber-500" />,
-      targetId: 'show-solution-btn',
-      navigateTo: { tab: 'tasks', taskId: 'lin_alg_det' }
-    },
-    {
-      title: 'Globale Bestenliste 🌍',
-      description: 'Unter „Bestenliste“ vergleichst du dich mit allen Kommilitonen. Filtere nach Gesamt, Modul oder einzelnem Aufgabentyp und finde heraus, wo du gerade stehst.',
-      icon: <Trophy className="w-10 h-10 text-pink-500" />,
-      targetId: 'leaderboard-ranking-panel',
-      navigateTo: { tab: 'leaderboard' }
-    },
-    {
-      title: 'Profil & Fortschritt 🏆',
-      description: 'Klicke hier, um dich einzuloggen oder einen kostenlosen Account zu erstellen. So werden deine erarbeiteten Punkte sicher gespeichert, du steigst im Level auf und kletterst auf die Bestenliste!',
-      icon: <Sparkles className="w-10 h-10 text-pink-500" />,
-      targetId: 'login-btn',
-      navigateTo: { tab: 'home' }
-    },
-    {
-      title: 'Pomodoro-Fokus-Timer ⏱️',
-      description: 'Lerne in Intervallen! Stelle Fokus- und Pausenzeit über die Slider ein und starte den Timer. Das schwebende Widget unten rechts begleitet dich auf jeder Seite.',
-      icon: <Clock className="w-10 h-10 text-emerald-500" />,
-      targetId: 'home-pomodoro-panel',
-      navigateTo: { tab: 'home' }
-    },
-    {
-      title: 'Feedback & Hilfe geben 💬',
-      description: 'Du hast einen Bug gefunden oder eine Idee? Über das Sprechblasen-Symbol meldest du Feedback – wir erstellen daraus sogar automatisch ein GitHub-Issue. Das Fragezeichen startet diese Tour jederzeit erneut.',
-      icon: <MessageSquare className="w-10 h-10 text-blue-500" />,
-      targetId: 'feedback-btn',
-      navigateTo: { tab: 'home' }
-    },
-    {
-      title: 'Theme umschalten ☀️ / 🌙',
-      description: 'Lernst du lieber tagsüber oder nachts? Über diesen Toggler kannst du jederzeit zwischen dem Darkmode und dem Whitemode (Lightmode) umschalten. Standardmäßig passen wir uns deinem Betriebssystem an.',
-      icon: <HelpCircle className="w-10 h-10 text-blue-500" />,
-      targetId: 'theme-toggle-btn',
-      navigateTo: { tab: 'home' }
-    }
-  ];
+  const handleComplete = useCallback(() => {
+    localStorage.setItem('aufgabengenerator_onboarding_completed', 'true');
+    onClose();
+  }, [onClose]);
 
-  // Navigate to the correct page whenever the step changes (so the target exists)
+  const handleNext = useCallback(() => {
+    setCurrentStep((prev) => {
+      if (prev < STEPS.length - 1) {
+        const next = prev + 1;
+        onStepChange?.(next);
+        return next;
+      }
+      handleComplete();
+      return prev;
+    });
+  }, [handleComplete, onStepChange]);
+
+  const handleBack = useCallback(() => {
+    setCurrentStep((prev) => {
+      if (prev > 0) {
+        const next = prev - 1;
+        onStepChange?.(next);
+        return next;
+      }
+      return prev;
+    });
+  }, [onStepChange]);
+
+  // Keyboard navigation: Escape closes, ArrowRight/ArrowLeft navigates
   useEffect(() => {
-    const step = steps[currentStep];
-    if (step.navigateTo && onNavigate) {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleComplete();
+      else if (e.key === 'ArrowRight') handleNext();
+      else if (e.key === 'ArrowLeft') handleBack();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleComplete, handleNext, handleBack]);
+
+  // Navigate to the step's target page when currentStep changes
+  useEffect(() => {
+    scrolledForStepRef.current = -1;
+    const step = STEPS[currentStep];
+    if (step?.navigateTo && onNavigate) {
       onNavigate(step.navigateTo);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStep]);
 
-  const updatePositions = () => {
-    const step = steps[currentStep];
-    const scrollY = window.scrollY;
-    const scrollX = window.scrollX;
+  const measureAndPosition = useCallback(
+    (allowScroll: boolean) => {
+      const step = STEPS[currentStep];
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const bw = Math.min(BUBBLE_WIDTH, vw - MARGIN * 2);
+      const bh = bubbleRef.current?.offsetHeight || BUBBLE_EST_HEIGHT;
 
-    // Welcome Step (Center of Screen)
-    if (!step.targetId) {
-      setCoords({
-        top: window.innerHeight / 2 - 150 + scrollY,
-        left: Math.max(16, window.innerWidth / 2 - 200 + scrollX),
-        position: 'center'
-      });
-      setSpotlightCoords({
-        top: window.innerHeight / 2 + scrollY,
-        left: window.innerWidth / 2 + scrollX,
-        width: 0,
-        height: 0,
-        opacity: 0
-      });
-      return;
-    }
+      const centerFallback = () => {
+        setCoords({
+          top: Math.max(MARGIN, (vh - bh) / 2),
+          left: Math.max(MARGIN, (vw - bw) / 2),
+          position: 'center',
+        });
+        setSpotlightCoords({
+          top: vh / 2,
+          left: vw / 2,
+          width: 0,
+          height: 0,
+          opacity: 0,
+        });
+      };
 
-    const target = document.getElementById(step.targetId);
-    if (target) {
-      // Bring target into viewport first (smooth scroll)
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-      // Gather coordinates immediately (React style transitions will slide it smoothly)
-      const rect = target.getBoundingClientRect();
-      
-      let position: 'bottom' | 'top' = 'bottom';
-      let bubbleTop = rect.bottom + scrollY + 16;
-      let bubbleLeft = rect.left + scrollX + rect.width / 2 - 200; // Center popup (width 400)
-
-      // Adjust if target is close to bottom of the viewport
-      if (rect.bottom + 300 > window.innerHeight) {
-        bubbleTop = rect.top + scrollY - 260 - 16; // Assumed max bubble height
-        position = 'top';
+      if (!step || !step.targetId) {
+        centerFallback();
+        return true;
       }
 
-      // Bound bubble coordinates within viewport edges
-      bubbleLeft = Math.max(16, Math.min(window.innerWidth - 400 - 16, bubbleLeft));
+      const target = document.getElementById(step.targetId);
+      if (!target) {
+        centerFallback();
+        return false;
+      }
 
-      setCoords({
-        top: bubbleTop,
-        left: bubbleLeft,
-        position
-      });
+      let rect = target.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        centerFallback();
+        return false;
+      }
+
+      // Scroll once per step if the element is off-screen
+      if (allowScroll && scrolledForStepRef.current !== currentStep) {
+        scrolledForStepRef.current = currentStep;
+        const isOutOfView = rect.top < 72 || rect.bottom > vh - 40;
+        if (isOutOfView) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          rect = target.getBoundingClientRect();
+        }
+      }
+
+      // Clamp spotlight to visible viewport so huge containers never clip off-screen
+      const spotTop = Math.max(8, rect.top - 4);
+      const spotLeft = Math.max(8, rect.left - 4);
+      const spotBottom = Math.min(vh - 8, rect.bottom + 4);
+      const spotRight = Math.min(vw - 8, rect.right + 4);
+      const spotW = Math.max(0, spotRight - spotLeft);
+      const spotH = Math.max(0, spotBottom - spotTop);
 
       setSpotlightCoords({
-        top: rect.top + scrollY - 4,
-        left: rect.left + scrollX - 4,
-        width: rect.width + 8,
-        height: rect.height + 8,
-        opacity: 1
+        top: spotTop,
+        left: spotLeft,
+        width: spotW,
+        height: spotH,
+        opacity: spotW > 0 && spotH > 0 ? 1 : 0,
       });
-    } else {
-      // Element missing fallback (center)
-      setCoords({
-        top: window.innerHeight / 2 - 150 + scrollY,
-        left: Math.max(16, window.innerWidth / 2 - 200 + scrollX),
-        position: 'center'
-      });
-      setSpotlightCoords({
-        top: window.innerHeight / 2 + scrollY,
-        left: window.innerWidth / 2 + scrollX,
-        width: 0,
-        height: 0,
-        opacity: 0
-      });
-    }
-  };
+
+      // Place bubble below, above, or centered inside viewport if target fills the screen
+      const spaceBelow = vh - spotBottom - MARGIN;
+      const spaceAbove = spotTop - MARGIN;
+      let bubbleTop: number;
+      let position: 'bottom' | 'top' | 'center' = 'bottom';
+
+      if (spaceBelow >= bh + 12) {
+        bubbleTop = spotBottom + 14;
+        position = 'bottom';
+      } else if (spaceAbove >= bh + 12) {
+        bubbleTop = spotTop - bh - 14;
+        position = 'top';
+      } else {
+        // Large container: dock nicely at bottom-center of viewport
+        bubbleTop = Math.max(MARGIN, vh - bh - 24);
+        position = 'center';
+      }
+
+      const idealLeft = spotLeft + spotW / 2 - bw / 2;
+      const bubbleLeft = Math.max(MARGIN, Math.min(vw - bw - MARGIN, idealLeft));
+
+      setCoords({ top: bubbleTop, left: bubbleLeft, position });
+      return true;
+    },
+    [currentStep],
+  );
 
   useEffect(() => {
-    // Wait a tick so the navigation (tab switch) has rendered the target element
-    const timer = setTimeout(updatePositions, 350);
+    let attempts = 0;
+    const maxAttempts = 20;
 
-    // Event listeners to handle resizing or manual scrolling
-    window.addEventListener('resize', updatePositions);
-    window.addEventListener('scroll', updatePositions);
+    // Poll briefly until async/lazy-loaded targets mount
+    const interval = window.setInterval(() => {
+      attempts += 1;
+      const found = measureAndPosition(true);
+      if (found || attempts >= maxAttempts) {
+        window.clearInterval(interval);
+        // Re-measure once after smooth scroll settles
+        window.setTimeout(() => measureAndPosition(false), 380);
+      }
+    }, 80);
+
+    const onViewportChange = () => measureAndPosition(false);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
 
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', updatePositions);
-      window.removeEventListener('scroll', updatePositions);
+      window.clearInterval(interval);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep]);
+  }, [currentStep, measureAndPosition]);
 
-  const handleNext = () => {
-    if (currentStep < steps.length - 1) {
-      const next = currentStep + 1;
-      setCurrentStep(next);
-      onStepChange?.(next);
-    } else {
-      handleComplete();
-    }
-  };
-
-  const handleBack = () => {
-    if (currentStep > 0) {
-      const prev = currentStep - 1;
-      setCurrentStep(prev);
-      onStepChange?.(prev);
-    }
-  };
-
-  const handleComplete = () => {
-    localStorage.setItem('aufgabengenerator_onboarding_completed', 'true');
-    onClose();
-  };
-
-  const step = steps[currentStep];
+  const step = STEPS[currentStep] || STEPS[0];
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none">
-      {/* Dim overlay with a "hole" punched out at the spotlight position.
-          When in the welcome step the hole has zero size, so the whole
-          screen is dimmed. */}
+      {/* Dim overlay with viewport-fixed spotlight hole */}
       <div
         className="onboarding-spotlight"
         style={{
@@ -255,61 +344,74 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onClose, onNavig
           width: `${spotlightCoords.width}px`,
           height: `${spotlightCoords.height}px`,
           opacity: spotlightCoords.opacity,
-          pointerEvents: spotlightCoords.opacity > 0 ? 'auto' : 'none'
         }}
       />
 
-      {/* On the welcome step the spotlight hole has zero size, so we add a
-          separate full-screen dim backdrop to darken the entire page. */}
-      {step.targetId === '' && (
-        <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm pointer-events-auto transition-opacity duration-500 animate-fadeIn" />
+      {/* Full-screen dim backdrop when no target is highlighted (welcome / fallback) */}
+      {spotlightCoords.opacity === 0 && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300 animate-fadeIn" />
       )}
 
-      {/* Floating Tour Speech Bubble Dialog */}
+      {/* Floating Tour Dialog */}
       <div
+        ref={bubbleRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={step.title}
         style={{
-          position: 'absolute',
+          position: 'fixed',
           top: `${coords.top}px`,
           left: `${coords.left}px`,
-          width: '400px',
-          maxWidth: 'calc(100vw - 32px)',
-          transition: 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)' // Super smooth sliding transition
+          width: `${BUBBLE_WIDTH}px`,
+          maxWidth: `calc(100vw - ${MARGIN * 2}px)`,
+          transition: 'top 0.35s cubic-bezier(0.25, 1, 0.5, 1), left 0.35s cubic-bezier(0.25, 1, 0.5, 1)',
         }}
-        className="p-6 rounded-3xl glass-panel border border-purple-500/20 shadow-2xl glow-purple pointer-events-auto z-50"
+        className="p-6 rounded-2xl glass-panel pointer-events-auto z-50"
         id="onboarding-tour-bubble"
       >
-        {/* Skip Button */}
         <button
+          type="button"
           onClick={handleComplete}
-          className="absolute top-4 right-4 p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/5 rounded-full transition-colors cursor-pointer"
-          title="Tour beenden"
+          className="absolute top-4 right-4 p-1.5 text-theme-muted hover:text-theme-primary hover:bg-theme-card rounded-lg transition-colors cursor-pointer"
+          title="Tour beenden (Esc)"
+          aria-label="Tour beenden"
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* Step Icon */}
-        <div className="flex justify-center mb-4">
-          <div className="p-3 bg-purple-500/10 rounded-2xl border border-purple-500/20">
+        <div className="flex items-center gap-3 mb-3.5 pr-6">
+          <div className="p-2.5 bg-violet-500/10 rounded-xl border border-violet-500/20 shrink-0">
             {step.icon}
+          </div>
+          <div>
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-muted">
+              Schritt {currentStep + 1} von {STEPS.length}
+            </span>
+            <h2 className="text-base font-bold font-display text-theme-primary leading-snug">
+              {step.title}
+            </h2>
           </div>
         </div>
 
-        {/* Text Contents */}
-        <h2 className="text-lg md:text-xl font-bold font-display text-center text-slate-800 dark:text-slate-100 mb-2.5 leading-snug">
-          {step.title}
-        </h2>
-        <p className="text-slate-600 dark:text-slate-400 text-xs md:text-sm text-center leading-relaxed mb-6 px-1">
+        <p className="text-theme-muted text-xs sm:text-sm leading-relaxed mb-5">
           {step.description}
         </p>
 
-        {/* Stepper Controls & Progress Indicators */}
-        <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800/60">
-          <div className="flex gap-1.5">
-            {steps.map((_, idx) => (
-              <span
+        <div className="flex items-center justify-between pt-3.5 border-t border-theme-border">
+          <div className="flex gap-1">
+            {STEPS.map((_, idx) => (
+              <button
                 key={idx}
-                className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                  idx === currentStep ? 'bg-purple-500 w-4' : 'bg-slate-300 dark:bg-slate-700'
+                type="button"
+                aria-label={`Zu Schritt ${idx + 1}`}
+                onClick={() => {
+                  setCurrentStep(idx);
+                  onStepChange?.(idx);
+                }}
+                className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                  idx === currentStep
+                    ? 'bg-violet-600 dark:bg-violet-400 w-4'
+                    : 'bg-theme-border hover:bg-theme-muted w-1.5'
                 }`}
               />
             ))}
@@ -318,18 +420,20 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onClose, onNavig
           <div className="flex gap-1.5">
             {currentStep > 0 && (
               <button
+                type="button"
                 onClick={handleBack}
-                className="px-3.5 py-1.5 bg-slate-200/60 dark:bg-slate-900/60 hover:bg-slate-300 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold rounded-lg text-xs border border-slate-300 dark:border-slate-800 transition-all cursor-pointer flex items-center gap-1"
+                className="px-3 py-1.5 surface-card text-theme-secondary hover:text-theme-primary font-semibold rounded-lg text-xs cursor-pointer flex items-center gap-1"
               >
                 <ArrowLeft className="w-3 h-3" /> Zurück
               </button>
             )}
 
             <button
+              type="button"
               onClick={handleNext}
-              className="px-4 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold rounded-lg text-xs transition-all shadow-md flex items-center gap-1 cursor-pointer"
+              className="px-3.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-lg text-xs transition-colors shadow-sm flex items-center gap-1 cursor-pointer"
             >
-              {currentStep === steps.length - 1 ? (
+              {currentStep === STEPS.length - 1 ? (
                 <>
                   Fertig <Check className="w-3.5 h-3.5" />
                 </>
@@ -341,24 +445,6 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onClose, onNavig
             </button>
           </div>
         </div>
-
-        {/* Dynamic pointing indicator tip */}
-        {coords.position !== 'center' && (
-          <div
-            className={`absolute left-[190px] w-4 h-4 rotate-45 border-l border-t border-purple-500/20 bg-slate-100/90 dark:bg-slate-950/90 backdrop-blur-md hidden sm:block transition-all duration-500 ${
-              coords.position === 'bottom'
-                ? '-top-2 border-l border-t'
-                : '-bottom-2 border-r border-b'
-            }`}
-            style={{
-              borderColor: 'rgba(168, 85, 247, 0.2)',
-              borderLeftColor: coords.position === 'bottom' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-              borderTopColor: coords.position === 'bottom' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-              borderRightColor: coords.position === 'top' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-              borderBottomColor: coords.position === 'top' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-            }}
-          />
-        )}
       </div>
     </div>
   );

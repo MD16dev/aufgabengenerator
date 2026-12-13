@@ -1,22 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { NavHeader } from './components/NavHeader';
 import { Footer } from './components/Footer';
 import { PomodoroWidget } from './components/PomodoroWidget';
 import { HomePage } from './components/HomePage';
 import { TasksPage } from './components/TasksPage';
-import { LeaderboardPage } from './components/LeaderboardPage';
-import { ProfilePage } from './components/ProfilePage';
-import { AdminPanel } from './components/AdminPanel';
 import { AuthModal } from './components/AuthModal';
 import { OnboardingTour } from './components/OnboardingTour';
 import { FeedbackModal } from './components/FeedbackModal';
-import { DuelLobby } from './components/DuelLobby';
-import { DuelRunner } from './components/DuelRunner';
-import { ExamPage } from './components/ExamPage';
 import { useAuth } from './hooks/useAuth';
 import { useLeaderboard } from './hooks/useLeaderboard';
 import { PomodoroProvider } from './hooks/usePomodoro';
 import { useRoute, type RouteState } from './hooks/useRoute';
+
+const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
+const ProfilePage = lazy(() => import('./components/ProfilePage'));
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const DuelLobby = lazy(() => import('./components/DuelLobby'));
+const DuelRunner = lazy(() => import('./components/DuelRunner'));
+const ExamPage = lazy(() => import('./components/ExamPage'));
+
+const RouteFallback = () => (
+  <div className="flex items-center justify-center py-20 text-theme-muted gap-2 text-xs font-medium">
+    <RefreshCw className="w-4 h-4 animate-spin text-violet-500" />
+    <span>Ansicht wird geladen...</span>
+  </div>
+);
 
 type TabType = 'home' | 'tasks' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
 
@@ -112,9 +121,6 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
   return (
     <PomodoroProvider>
     <div className="min-h-screen flex flex-col transition-colors duration-200">
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-600/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-indigo-600/5 rounded-full blur-3xl pointer-events-none" />
-
       <NavHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -129,6 +135,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
       />
 
       <main className="flex-grow flex items-center justify-center py-6 px-4 z-10">
+        <Suspense fallback={<RouteFallback />}>
         {activeTab === 'home' && (
           <HomePage user={user} guestScore={guestScore} setActiveTab={setActiveTab} />
         )}
@@ -170,6 +177,14 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
             guestScore={guestScore}
             onOpenAuth={() => setRoute({ authOpen: true })}
             onUpdateProfile={updateProfile}
+            onJumpToTask={(taskId) => {
+              const moduleId = taskId.startsWith('dsal_')
+                ? 'algo_struct'
+                : taskId.startsWith('os_')
+                ? 'os'
+                : 'lin_alg';
+              setRoute({ view: 'tasks', moduleId, taskId });
+            }}
           />
         )}
 
@@ -198,6 +213,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
         {activeTab === 'exam' && (
           <ExamPage user={user} onOpenAuth={() => setRoute({ authOpen: true })} />
         )}
+        </Suspense>
       </main>
 
       <Footer />

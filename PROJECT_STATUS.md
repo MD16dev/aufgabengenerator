@@ -5,16 +5,24 @@ Diese Datei dient als Synchronisationspunkt zwischen Entwicklern und KI-Agenten.
 ---
 
 ## 1. Aktueller Gesamtstatus
-* **Letztes Update:** 16. Juli 2026
-* **Aktiver Branch:** `feature/onboarding-overhaul` (Onboarding-Tour überarbeitet, noch nicht gemerged)
-* **Datenbank-Status:** SQLite lokal eingerichtet, Schema migriert (`dev.db`), Prisma Client generiert.
+* **Letztes Update:** 11. Dezember 2026
+* **Aktiver Branch:** `feat/ui-overhaul-themes-and-stats`
+* **Datenbank-Status:** SQLite lokal eingerichtet (`dev.db`), alle 11 Migrationen angewendet, 180 BUS-Fragen via `server/prisma/seed.ts` geseeded.
 
 ---
 
 ## 2. Letztes Handoff-Protokoll
 *(Dieses Protokoll wird von der KI am Ende jeder Session aktualisiert)*
 
-* **Ausführender Agent / Entwickler:** GitHub Copilot (Tencent: Hy3)
+* **Ausführender Agent / Entwickler:** Antigravity
+* **Was wurde erledigt (Session 11.12.2026 – Clean UI Overhaul, Multi-Themes, Onboarding-Fix & Stats):**
+  - [x] **README.md komplett aktualisiert:** Alle 67 Generatoren (LA, DSAL, BUS), Prüfungsmodus, 1v1-Duelle & Elo, API-Referenz und Projektstruktur dokumentiert.
+  - [x] **Clean & Modern UI-Overhaul + 5 Themes:** Neues Design-System mit **Dark, Light, Plants, Coffee & Ocean** inkl. Tailwind-v4-Akzent-Remapping, gefixtem Pomodoro-Ring (`--ring-track`), nativer `color-scheme`/`scrollbar-color`/`accent-color`-Integration und bereinigten Light-Mode-Kontrasten.
+  - [x] **AI-Slop & Bugs beseitigt:** Ungültige Tailwind-Farbstufen (`purple-650`, `rose-350`, `amber-455`, etc.), `hover:brightness-95`, harte Dark-Mode-Modals (`AuthModal`, `FeedbackModal`, `GitHubIssueModal`) und 5 hardcodierte `localhost:5001`-URLs (`GenericTaskRunner`, `StepTaskRunner`) behoben.
+  - [x] **Onboarding-Tour komplett repariert & erweitert:** Fixed-Positioning-Bug (`+ scrollY`), Scroll-Schleife und async-Target-Timing behoben; auf 10 aktuelle Schritte inkl. Prüfungsmodus, 1v1-Duelle und Multi-Themes erweitert.
+  - [x] **Neue Features:** Suche, Kategorie-Filter & „Zufällige Aufgabe“ im `ModuleSelector`; `GET /api/auth/stats` + `ProfilePage` mit echter Modulanzahl, täglicher Streak, 12-Wochen-Heatmap, Schwachstellen-Liste & Prüfungs-Historie; smarte Bruch-/Zahlen-Äquivalenz + `Enter`-Shortcut im `GenericTaskRunner`; Druck-/PDF-Export im `ExamPage`; `React.lazy` Code-Splitting in `App.tsx`.
+  - [x] **Backend-Fixes:** `scoreController.ts` & `useLeaderboard.ts` auf alle 28 LA- und 4 BUS-Typen synchronisiert; `server/prisma/seed.ts` für `BUS_Questions.txt` angelegt.
+  - [x] **Verifikation:** `npm run build --workspace=client` & `npm run lint --workspace=client` fehlerfrei (0 Errors, 0 Warnings).
 * **Was wurde erledigt (Session 16.07.2026 – Onboarding-Overhaul):**
   - [x] **Onboarding-Tour komplett überarbeitet (`feature/onboarding-overhaul`):** Deckt jetzt alle Features ab, die seit der ursprünglichen Tour dazugekommen sind (Aufgaben lösen/Rechenweg, Live-Rangliste auf Aufgabenseite, globale Bestenliste, Pomodoro-Timer, Feedback-Button).
   - [x] **Auto-Navigation pro Schritt:** Jeder Schritt hat ein `navigateTo`-Ziel; die Tour wechselt automatisch auf den richtigen Tab (und wählt ggf. den Aufgabentyp `lin_alg_det`), bevor das Zielelement hervorgehoben wird. Verdrahtet über neue `onNavigate`-Prop in `App.tsx`.

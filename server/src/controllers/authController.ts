@@ -285,3 +285,149 @@ export const setUserAdmin = async (req: AuthenticatedRequest, res: Response, nex
     next(error);
   }
 };
+
+/**
+ * Retrieve rich personal learning statistics for the authenticated user:
+ * active modules count, daily streak, 12-week activity heatmap, weakest tasks
+ * (high reveal rate), and past exam attempts with category breakdown.
+ */
+export const getMyStats = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: { message: 'Nicht authentifiziert.' } });
+    }
+
+    const userId = req.user.userId;
+
+    const [solvedRows, examAttempts] = await Promise.all([
+      prisma.solvedTask.findMany({
+        where: { userId },
+        include: { taskType: true },
+        orderBy: { solvedAt: 'asc' },
+      }),
+      prisma.examAttempt.findMany({
+        where: { userId },
+        include: { tasks: true },
+        orderBy: { createdAt: 'desc' },
+        take: 15,
+      }),
+    ]);
+
+    // 1. Active modules count
+    const moduleSet = new Set<string>();
+    const dayCounts = new Map<string, number>();
+    const taskStats = new Map<string, { id: string; name: string; module: string; solved: number; revealed: number }>();
+
+    for (const row of solvedRows) {
+      if (row.taskType?.module) {
+        moduleSet.add(row.taskType.module);
+      }
+      const dateStr = row.solvedAt.toISOString().slice(0, 10);
+      dayCounts.set(dateStr, (dayCounts.get(dateStr) || 0) + 1);
+
+      const entry = taskStats.get(row.taskTypeId) || {
+        id: row.taskTypeId,
+        name: row.taskType?.name || row.taskTypeId,
+        module: row.taskType?.module || 'Allgemein',
+        solved: 0,
+        revealed: 0,
+      };
+      if (row.outcome === 'revealed' && row.points === 0) {
+        entry.revealed += 1;
+      } else {
+        entry.solved += 1;
+      }
+      taskStats.set(row.taskTypeId, entry);
+    }
+
+    // 2. Daily streak calculation (consecutive days with >= 1 activity)
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const toDateKey = (d: Date) => d.toISOString().slice(0, 10);
+
+    let currentStreak = 0;
+    const cursor = new Date(today);
+    if (!dayCounts.has(toDateKey(cursor))) {
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    while (dayCounts.has(toDateKey(cursor))) {
+      currentStreak += 1;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+
+    const sortedDays = Array.from(dayCounts.keys()).sort();
+    let longestStreak = 0;
+    let run = 0;
+    let prevTime: number | null = null;
+    for (const d of sortedDays) {
+      const t = new Date(`${d}T00:00:00Z`).getTime();
+      if (prevTime !== null && t - prevTime === 86400000) {
+        run += 1;
+      } else {
+        run = 1;
+      }
+      if (run > longestStreak) longestStreak = run;
+      prevTime = t;
+    }
+
+    // 3. Last 84 days (12 weeks) activity heatmap
+    const activity: { date: string; count: number }[] = [];
+    for (let i = 83; i >= 0; i--) {
+      const d = new Date(today);
+      d.setUTCDate(d.getUTCDate() - i);
+      const key = toDateKey(d);
+      activity.push({ date: key, count: dayCounts.get(key) || 0 });
+    }
+
+    // 4. Weakest tasks (highest reveal count / ratio)
+    const weakTasks = Array.from(taskStats.values())
+      .filter((t) => t.revealed > 0)
+      .sort((a, b) => {
+        const rateA = a.revealed / (a.solved + a.revealed);
+        const rateB = b.revealed / (b.solved + b.revealed);
+        if (rateB !== rateA) return rateB - rateA;
+        return b.revealed - a.revealed;
+      })
+      .slice(0, 5);
+
+    // 5. Exam history & category breakdown
+    const categoryTotals = new Map<string, { category: string; earned: number; max: number }>();
+    const examHistory = examAttempts.map((ex) => {
+      for (const t of ex.tasks) {
+        const c = categoryTotals.get(t.category) || { category: t.category, earned: 0, max: 0 };
+        c.earned += t.userPoints;
+        c.max += t.maxPoints;
+        categoryTotals.set(t.category, c);
+      }
+      return {
+        id: ex.id,
+        moduleId: ex.moduleId,
+        durationMin: ex.durationMin,
+        earnedPoints: ex.earnedPoints,
+        maxPoints: ex.maxPoints,
+        scorePct: ex.scorePct,
+        grade: ex.grade,
+        passed: ex.passed,
+        createdAt: ex.createdAt,
+      };
+    });
+
+    const categoryBreakdown = Array.from(categoryTotals.values())
+      .filter((c) => c.max > 0)
+      .map((c) => ({ ...c, pct: Math.round((c.earned / c.max) * 100) }))
+      .sort((a, b) => a.pct - b.pct);
+
+    res.json({
+      activeModulesCount: moduleSet.size,
+      totalAttempts: solvedRows.length,
+      currentStreak,
+      longestStreak,
+      activity,
+      weakTasks,
+      examHistory,
+      categoryBreakdown,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
