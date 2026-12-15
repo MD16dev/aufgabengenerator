@@ -72,6 +72,11 @@ describe('DatKom Upgraded Graphics & Exam PDF Export', () => {
     expect(tex).toContain('Aufgabe 5\\quad Dijkstra-Algorithmus');
     expect(tex).toContain('\\draw[gray!65, dashed] (0,0) circle (1.15cm);');
     expect(tex).toContain('\\begin{tabular}{|c|c|c|c|c|c|c|}');
+    expect(tex).toContain('\\Needspace{8\\baselineskip}');
+    expect(tex).toContain('fill=white, inner sep=1.2pt');
+    expect(tex).toContain('\\text{Router} & 0 & 1 & 2 & 3 & 4 & 5');
+    // Must never double-escape \% into \\% (which LaTeX treats as newline + comment!)
+    expect(tex).not.toMatch(/\\\\%/);
     expect(tex).toContain('label=\\textbf{\\alph*)}');
     expect(tex).toContain('\\begin{gathered}');
     expect(tex).not.toContain('Schritt 1:');

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { LineCodeJSON } from '../types';
 
 interface LineCodeRendererProps {
@@ -20,7 +20,8 @@ interface LineCodeRendererProps {
 /**
  * Renders a crisp SVG digital line-code waveform (NRZ-L/M/S, Bi-Phase-L/M/S,
  * DBi-Phase-M/S, RZ, AMI, mod. AMI) matching Prof. Wehrle's DatKom overview sheet.
- * Also supports interactive click-to-draw mode for encoding exercises.
+ * Uses theme CSS variables so contrast stays crisp across all 5 themes, and
+ * supports interactive click-to-draw mode with hover preview & error highlights.
  */
 export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
   lineCode,
@@ -31,7 +32,14 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
   onChangeLevels,
   hideEncodingTitle = false,
 }) => {
-  const { encoding, bits, initialLevel, levels, bipolar = false, hasInitialLevel = true } = lineCode;
+  const { encoding, bits, initialLevel, levels, bipolar = false } = lineCode;
+  // In 'identify' mode for 2-level codes, always show a neutral initial-level stub
+  // so its presence/absence does not spoil whether the code is stateful or stateless.
+  const hasInitialLevel =
+    lineCode.mode === 'identify' && !bipolar ? true : (lineCode.hasInitialLevel ?? true);
+
+  const [hoverTarget, setHoverTarget] = useState<{ halfIdx: number; lvl: number } | null>(null);
+
   const nBits = bits.length;
   const leftPad = 56;
   const initWidth = hasInitialLevel ? 28 : 0;
@@ -127,7 +135,26 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
         className="w-full max-w-[640px] h-auto select-none"
         role="img"
         aria-label={hideEncodingTitle ? 'Signalverlauf' : `Signalverlauf ${encoding}`}
+        onMouseLeave={() => setHoverTarget(null)}
       >
+        {/* Highlight mismatched half-bit columns after solution reveal */}
+        {showSignal &&
+          userLevels &&
+          userLevels.length === levels.length &&
+          userLevels.map((lvl, halfIdx) => {
+            if (lvl === levels[halfIdx]) return null;
+            return (
+              <rect
+                key={`err-${halfIdx}`}
+                x={bit0X + halfIdx * halfW}
+                y={topPad}
+                width={halfW}
+                height={yBottom - topPad}
+                fill="rgba(244, 63, 94, 0.16)"
+              />
+            );
+          })}
+
         {/* Horizontal reference lines */}
         {yAxisTicks.map((t) => (
           <g key={t.label}>
@@ -136,7 +163,8 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
               y1={t.y}
               x2={totalWidth - rightPad}
               y2={t.y}
-              stroke="#cbd5e1"
+              stroke="var(--text-muted)"
+              strokeOpacity={t.label === '0' && bipolar ? 0.55 : 0.35}
               strokeWidth={t.label === '0' && bipolar ? 1.2 : 0.8}
               strokeDasharray={t.label === '0' && bipolar ? undefined : '4 4'}
             />
@@ -146,7 +174,7 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
               textAnchor="end"
               fontSize="11"
               fontWeight="600"
-              fill="#64748b"
+              fill="var(--text-muted)"
             >
               {t.label}
             </text>
@@ -163,7 +191,8 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
               y1={topPad}
               x2={x}
               y2={yBottom}
-              stroke="#94a3b8"
+              stroke="var(--text-muted)"
+              strokeOpacity={i === 0 ? 0.65 : 0.4}
               strokeWidth={i === 0 ? 1.5 : 1}
               strokeDasharray={i === 0 ? undefined : '3 3'}
             />
@@ -178,7 +207,8 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
               y1={topPad + 6}
               x2={xHalf}
               y2={yBottom - 6}
-              stroke="#e2e8f0"
+              stroke="var(--text-muted)"
+              strokeOpacity="0.22"
               strokeWidth={0.8}
               strokeDasharray="2 3"
             />
@@ -197,7 +227,7 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
                 textAnchor="middle"
                 fontSize="13"
                 fontWeight="700"
-                fill="#334155"
+                fill="var(--text-primary)"
               >
                 {b}
               </text>
@@ -209,7 +239,7 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
           <path
             d={initStubOnlyPath}
             fill="none"
-            stroke="#0ea5e9"
+            stroke="var(--brand-accent)"
             strokeWidth={3}
             strokeLinecap="round"
           />
@@ -220,7 +250,7 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
           <path
             d={solutionPath}
             fill="none"
-            stroke={userPath ? '#10b981' : '#7c3aed'}
+            stroke={userPath ? '#10b981' : 'var(--brand-accent)'}
             strokeWidth={userPath ? 2.6 : 3}
             strokeDasharray={userPath ? '6 4' : undefined}
             strokeLinejoin="round"
@@ -233,23 +263,38 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
           <path
             d={userPath}
             fill="none"
-            stroke="#7c3aed"
+            stroke="var(--brand-accent)"
             strokeWidth={3}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
         )}
 
-        {/* Interactive click zones per half-bit */}
+        {/* Subtle hover preview segment on the target level line */}
+        {interactive && hoverTarget && (
+          <line
+            x1={bit0X + hoverTarget.halfIdx * halfW + 2}
+            y1={levelToY(hoverTarget.lvl)}
+            x2={bit0X + (hoverTarget.halfIdx + 1) * halfW - 2}
+            y2={levelToY(hoverTarget.lvl)}
+            stroke="var(--brand-accent)"
+            strokeOpacity="0.55"
+            strokeWidth={4}
+            strokeLinecap="round"
+            pointerEvents="none"
+          />
+        )}
+
+        {/* Interactive disjoint click zones per half-bit */}
         {interactive &&
           userLevels &&
           Array.from({ length: nBits * 2 }, (_, halfIdx) => {
             const x = bit0X + halfIdx * halfW;
             const zones = bipolar
               ? [
-                  { lvl: 1, y: topPad, h: (yMid - topPad) - 10 },
-                  { lvl: 0, y: yMid - 14, h: 28 },
-                  { lvl: -1, y: yMid + 14, h: yBottom - (yMid + 14) },
+                  { lvl: 1, y: topPad, h: yMid - 16 - topPad },
+                  { lvl: 0, y: yMid - 16, h: 32 },
+                  { lvl: -1, y: yMid + 16, h: yBottom - (yMid + 16) },
                 ]
               : [
                   { lvl: 1, y: topPad, h: yMid - topPad },
@@ -265,7 +310,8 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
                     width={halfW}
                     height={z.h}
                     fill="transparent"
-                    className="cursor-pointer hover:fill-violet-500/10 transition-colors"
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoverTarget({ halfIdx, lvl: z.lvl })}
                     onClick={() => handleSetHalfBit(halfIdx, z.lvl)}
                   />
                 ))}
@@ -277,7 +323,7 @@ export const LineCodeRenderer: React.FC<LineCodeRendererProps> = ({
       {interactive && (
         <p className="text-[11px] text-theme-muted mt-1.5">
           Klicke in jedem Halbbit auf die gewünschte Pegellinie ({bipolar ? '+1, 0 oder −1' : '1 oder 0'}).
-          {showSignal && userPath && ' (Grün gestrichelt = Musterlösung)'}
+          {showSignal && userPath && ' (Grün gestrichelt = Musterlösung, rot markiert = Abweichung)'}
         </p>
       )}
     </div>

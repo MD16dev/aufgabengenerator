@@ -113,11 +113,13 @@ export function generateSubnettingLpm(): TaskData {
       prompt: `Ein Router leitet ein Paket mit der Ziel-IP $\\texttt{${intToIp(destIp)}}$ nach dem Longest-Prefix-Match-Verfahren weiter. Über welches Interface wird das Paket gesendet?`,
       inputHint: 'Interface-Nummer als ganze Zahl (z.B. 4).',
       explanation: [
-        `Wir prüfen alle Einträge der Routing-Tabelle, die zur Ziel-IP $\\texttt{${intToIp(destIp)}}$ passen:`,
-        ...matching.map(
-          (m) =>
-            `$\\texttt{${intToIp(m.net)}/${m.prefix}}$ (Interface ${m.iface}) passt — Präfixlänge $${m.prefix}$.`,
-        ),
+        `Wir prüfen alle Einträge der Routing-Tabelle, in deren Adressbereich die Ziel-IP $\\texttt{${intToIp(destIp)}}$ liegt:`,
+        ...matching.map((m) => {
+          const mask = prefixMask(m.prefix);
+          const bcast = (m.net | (~mask >>> 0)) >>> 0;
+          const rangeStr = m.prefix === 0 ? 'alle IPv4-Adressen (Default-Route)' : `$\\texttt{${intToIp(m.net)}}$–$\\texttt{${intToIp(bcast)}}$`;
+          return `$\\texttt{${intToIp(m.net)}/${m.prefix}}$ (Interface ${m.iface}, Bereich: ${rangeStr}) passt — Präfixlänge $${m.prefix}$.`;
+        }),
         `Der längste passende Präfix ist $\\texttt{${intToIp(winner.net)}/${winner.prefix}}$ (Länge $${winner.prefix}$) $\\Rightarrow$ **Interface ${winner.iface}**.`,
       ],
     };
