@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { NavHeader } from './components/NavHeader';
 import { Footer } from './components/Footer';
+import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { PomodoroWidget } from './components/PomodoroWidget';
 import { HomePage } from './components/HomePage';
 import { TasksPage } from './components/TasksPage';
@@ -122,7 +123,8 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
 
   return (
     <PomodoroProvider>
-    <div className="min-h-screen flex flex-col transition-colors duration-200">
+    <div className="min-h-screen flex flex-col transition-colors duration-200 relative">
+      <ThemeBackdrop />
       <NavHeader
         activeTab={activeTab}
         setActiveTab={setActiveTab}

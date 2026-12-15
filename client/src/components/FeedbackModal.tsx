@@ -8,6 +8,9 @@ interface FeedbackModalProps {
   currentUser: { username: string } | null;
 }
 
+const MAX_MESSAGE_LENGTH = 1000;
+const MAX_EMAIL_LENGTH = 254;
+
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, currentUser }) => {
   const [category, setCategory] = useState<'BUG' | 'FEEDBACK'>('BUG');
   const [message, setMessage] = useState('');
@@ -31,6 +34,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
     e.preventDefault();
     if (message.trim().length < 5) {
       setError('Die Nachricht muss mindestens 5 Zeichen lang sein.');
+      return;
+    }
+    if (message.trim().length > MAX_MESSAGE_LENGTH) {
+      setError(`Die Nachricht darf maximal ${MAX_MESSAGE_LENGTH} Zeichen lang sein.`);
+      return;
+    }
+    if (email.trim().length > MAX_EMAIL_LENGTH) {
+      setError(`Die E-Mail-Adresse darf maximal ${MAX_EMAIL_LENGTH} Zeichen lang sein.`);
       return;
     }
 
@@ -154,13 +165,27 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
             </div>
 
             <div>
-              <label htmlFor="feedback-message" className="block text-xs font-medium text-theme-secondary mb-1.5">
-                Nachricht <span className="text-rose-500">*</span>
-              </label>
+              <div className="flex justify-between items-center mb-1.5">
+                <label htmlFor="feedback-message" className="block text-xs font-medium text-theme-secondary">
+                  Nachricht <span className="text-rose-500">*</span>
+                </label>
+                <span
+                  className={`text-[11px] font-medium tabular-nums ${
+                    message.length >= MAX_MESSAGE_LENGTH
+                      ? 'text-rose-500'
+                      : message.length >= MAX_MESSAGE_LENGTH * 0.9
+                        ? 'text-amber-500'
+                        : 'text-theme-muted'
+                  }`}
+                >
+                  {message.length} / {MAX_MESSAGE_LENGTH}
+                </span>
+              </div>
               <textarea
                 id="feedback-message"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
+                maxLength={MAX_MESSAGE_LENGTH}
                 placeholder={
                   category === 'BUG'
                     ? 'Was ist passiert und wie lässt sich der Fehler reproduzieren?'
@@ -188,6 +213,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, c
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                maxLength={MAX_EMAIL_LENGTH}
                 placeholder="kontakt@beispiel.de"
                 className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm focus:border-violet-500 placeholder:text-theme-muted/70 transition-colors"
               />

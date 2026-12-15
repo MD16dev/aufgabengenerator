@@ -77,6 +77,12 @@ export interface TaskData {
   };
   /** Optional digital signal waveform (DatKom line codes). */
   lineCode?: LineCodeJSON;
+  /** Optional 8-QAM constellation circle diagram (DatKom Layer 1). */
+  qamConstellation?: QamConstellationJSON;
+  /** Optional structured fill-in table for exam PDFs (e.g., Dijkstra, NAT, DV). */
+  examTable?: ExamTableJSON;
+  /** Optional specific topic title for exam headings (e.g., "Dijkstra-Algorithmus"). */
+  examTitle?: string;
 }
 
 export interface LineCodeJSON {
@@ -85,7 +91,30 @@ export interface LineCodeJSON {
   initialLevel: number;
   levels: number[];
   bipolar?: boolean;
+  hasInitialLevel?: boolean;
   showInQuestion?: boolean;
+  /** Whether to show bit labels in the question (true for 'encode' and 'identify'). */
+  showBitsInQuestion?: boolean;
+  /** Task variant: 'decode' (signal -> bits), 'encode' (bits -> draw signal), 'identify' (bits+signal -> code name). */
+  mode?: 'decode' | 'encode' | 'identify';
+}
+
+export interface QamConstellationPoint {
+  bits: string;
+  phaseDeg: number;
+  amp: number;
+}
+
+export interface QamConstellationJSON {
+  points: QamConstellationPoint[];
+  innerAmp: number;
+  outerAmp: number;
+}
+
+export interface ExamTableJSON {
+  headers: string[];
+  rows: string[][];
+  caption?: string;
 }
 
 /**
@@ -127,6 +156,8 @@ export interface GraphJSON {
    * a circular layout.
    */
   layout?: { vertex: string; x: number; y: number }[];
+  /** Optional node shape: 'circle' (default for router graphs) or 'box' (for device chains). */
+  nodeShape?: 'circle' | 'box';
 }
 
 /**

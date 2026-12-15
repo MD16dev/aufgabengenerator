@@ -74,10 +74,19 @@ export function generateNatTable(): TaskData {
 
   return {
     type: 'datkom_l3_nat_table',
+    examTitle: 'Network Address Translation (NAT)',
     mathQuery: tableLatex,
     answer: '',
     steps,
-    prompt: `Ein NAT-Router (NAPT) verbindet das lokale Netz $\\texttt{172.16.1.0/24}$ über die globale IP $\\texttt{${globalIp}}$ mit dem Internet. Bearbeite die folgenden NAT-Tabellen-Operationen anhand der aktuellen Abbildungstabelle.`,
+    examTable: {
+      caption: 'Ergänzen Sie die NAT-Abbildungstabelle:',
+      headers: ['Prot.', 'IP lokal', 'Port lokal', 'IP global', 'Port global', 'IP Ziel', 'Port Ziel'],
+      rows: [
+        ['', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', ''],
+      ],
+    },
+    prompt: `In einem lokalen Netz werden Adressen aus dem privaten Adressbereich $\\texttt{172.16.1.0/24}$ verwendet. Es wird NAT-Overloading (NAPT) eingesetzt; die globale Adresse des Routers lautet $\\texttt{${globalIp}}$. Bearbeiten Sie die folgenden Teilaufgaben anhand der aktuellen Abbildungstabelle.`,
     taskList: [
       `1. Port-Kollision für ${newLocalIp1}:${collidingEntry.localPort} prüfen`,
       `2. Globalen Port für ${newLocalIp2}:${freePort} bestimmen`,
@@ -187,11 +196,12 @@ export function generatePathMtuDiscovery(): TaskData {
 
   return {
     type: 'datkom_l3_pmtud',
+    examTitle: 'Path MTU Discovery (PMTUD)',
     mathQuery: `\\text{Kantenbeschriftung: } (\\text{Latenz [ms]},\\; \\text{MTU [Byte]}), \\quad \\text{Quelle: } A,\\; \\text{Ziel: } D`,
     answer: '',
     graph,
     steps,
-    prompt: `Knoten $A$ möchte per IPv6 Pakete an Knoten $D$ senden und nutzt **Path MTU Discovery (PMTUD)** auf dem latenzminimalen Pfad. Bestimme den kürzesten Pfad und die ermittelte Path MTU.`,
+    prompt: `Knoten $A$ möchte per IPv6 Pakete an Knoten $D$ senden und nutzt **Path MTU Discovery (PMTUD)** auf dem latenzminimalen Pfad. Bestimmen Sie den kürzesten Pfad und die ermittelte Path MTU.`,
     taskList: [
       '1. Minimale Gesamtlatenz von A nach D berechnen',
       '2. Kürzesten Pfad von A nach D angeben',
@@ -333,13 +343,29 @@ export function generateDvMultiRoundTable(): TaskData {
     },
   ];
 
+  const initRowA = vertices.map((v) => {
+    if (v === 'A') return '–';
+    const entry = rounds[0]['A'][v];
+    return entry.cost === Infinity ? '∞' : `(${entry.hop}, ${entry.cost})`;
+  });
+
   return {
     type: 'datkom_l3_dv_table',
+    examTitle: 'Distance-Vector-Routing',
     mathQuery: `\\text{Synchrones Distance-Vector-Routing (Runde 0 = Init, Runde 1, Runde 2)}`,
     answer: '',
     graph,
     steps,
-    prompt: `Alle 6 Router starten gleichzeitig und tauschen synchron ihre Abstandsvektoren mit direkten Nachbarn aus. Verfolge die Weiterleitungstabelle von **Router A** über die ersten beiden Austauschrunden.`,
+    examTable: {
+      caption: 'Weiterleitungstabelle von Router A (Format: (Next Hop, Kosten)):',
+      headers: ['Runde', ...vertices],
+      rows: [
+        ['0 (Init)', ...initRowA],
+        ['1', '', '', '', '', '', ''],
+        ['2', '', '', '', '', '', ''],
+      ],
+    },
+    prompt: `Alle 6 Router starten gleichzeitig und tauschen synchron ihre Abstandsvektoren mit direkten Nachbarn aus. Verfolgen Sie die Weiterleitungstabelle von **Router A** über die ersten beiden Austauschrunden.`,
     taskList: [
       '1. Kosten A → E nach Runde 1 bestimmen',
       '2. Kosten A → C nach Runde 1 bestimmen',
@@ -474,11 +500,17 @@ export function generateDijkstraRouting(): TaskData {
 
   return {
     type: 'datkom_l3_dijkstra_routing',
-    mathQuery: `\\text{Link-State-Routing (OSPF / Dijkstra) ab Startknoten } A`,
+    examTitle: 'Dijkstra-Algorithmus',
+    mathQuery: '',
     answer: '',
     graph,
     steps,
-    prompt: `Nach dem Fluten der Link-State-Advertisements (LSAs) kennt Router $A$ die gesamte Topologie. Führe den **Dijkstra-Algorithmus** ab Router $A$ durch (Tie-Break: alphabetisch) und bestimme die Routing-Einträge.`,
+    examTable: {
+      caption: 'Ergänzen Sie die Tabelle mit Einträgen der Form Kosten, Vorgänger und markieren Sie den jeweiligen Arbeitsknoten:',
+      headers: ['Router', '0', '1', '2', '3', '4', '5'],
+      rows: vertices.map((v) => [v, v === 'A' ? '0, –' : '∞', '', '', '', '', '']),
+    },
+    prompt: `Berechnen Sie mit dem **Dijkstra-Algorithmus** die kürzesten Pfade ab Router $A$ im dargestellten Netzwerk (bei gleichen Kosten wählen Sie den alphabetisch ersten Arbeitsknoten).`,
     taskList: [
       '1. Zweiten fixierten Arbeitsknoten nach A bestimmen',
       '2. Minimale Kosten von A nach E berechnen',
@@ -521,6 +553,7 @@ export function generateArpTraceroute(): TaskData {
 
   const graph: GraphJSON = {
     directed: false,
+    nodeShape: 'box',
     vertices,
     edges,
     layout,
@@ -556,11 +589,12 @@ export function generateArpTraceroute(): TaskData {
 
     return {
       type: 'datkom_l3_arp_traceroute',
-      mathQuery: `\\text{Traceroute von } A \\text{ nach } B \\quad (${numRouters}\\text{ Router auf dem Pfad})`,
+      examTitle: 'Traceroute & ICMP',
+      mathQuery: '',
       answer: '',
       graph,
       steps,
-      prompt: `Rechner $A$ führt **traceroute** zum Zielrechner $B$ aus (jeder Hop wird einfach vermessen). Analysiere die gesendeten TTL-Werte und ICMP-Antworten.`,
+      prompt: `Rechner $A$ führt **traceroute** zum Zielrechner $B$ über die dargestellte Router-Kette aus (1 Probe pro Hop). Analysieren Sie die gesendeten TTL-Werte und ICMP-Antworten.`,
       taskList: [
         '1. Gesamtzahl der benötigten Probes bestimmen',
         `2. Antwortenden Knoten für TTL = ${ttlForR2} bestimmen`,
@@ -603,11 +637,12 @@ export function generateArpTraceroute(): TaskData {
 
   return {
     type: 'datkom_l3_arp_traceroute',
-    mathQuery: `\\text{IP-Paket von } A \\text{ nach } B \\quad (\\text{alle ARP-Caches anfangs leer})`,
+    examTitle: 'ARP & Weiterleitung',
+    mathQuery: '',
     answer: '',
     graph,
     steps,
-    prompt: `Endsystem $A$ sendet ein IPv4-Paket an Endsystem $B$ über die gezeigte Router-Kette. Alle ARP-Caches sind anfangs leer. Bestimme den **ARP- und Weiterleitungsablauf**.`,
+    prompt: `Endsystem $A$ sendet ein IPv4-Paket an Endsystem $B$ über die dargestellte Router-Kette. Alle ARP-Caches sind anfangs leer. Bestimmen Sie den **ARP- und Weiterleitungsablauf**.`,
     taskList: [
       '1. Ziel des ersten ARP-Requests von A bestimmen',
       '2. Gesamtanzahl der ARP-Requests bis zur Zustellung an B',

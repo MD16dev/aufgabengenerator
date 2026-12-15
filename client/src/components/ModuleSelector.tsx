@@ -547,7 +547,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
         {
           id: 'datkom_l1_line_codes',
           name: 'Leitungscodes (SVG-Signalverlauf)',
-          description: 'Dekodiere Bi-Phase-S, NRZ-M, Manchester, RZ und AMI direkt aus dem Signaldiagramm.',
+          description: 'Dekodiere NRZ-L/M/S, Bi-Phase-L/M/S, DBi-Phase-M/S, RZ, AMI und mod. AMI direkt aus dem Signaldiagramm.',
           isActive: true
         },
         {
@@ -776,16 +776,14 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
               id={`module-btn-${mod.id}`}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="p-2 bg-theme-bg rounded-lg border border-theme-border">
+                <div className="p-2 bg-theme-bg rounded-lg border border-theme-border theme-icon-box transition-colors">
                   {mod.icon}
                 </div>
-                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                  activeCount > 0
-                    ? 'bg-theme-bg border-theme-border text-theme-muted'
-                    : 'bg-theme-bg border-theme-border/60 text-theme-muted/70'
-                }`}>
-                  {activeCount > 0 ? `${activeCount} Typen` : 'WIP'}
-                </span>
+                {activeCount === 0 && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-theme-bg border-theme-border/60 text-theme-muted/70">
+                    WIP
+                  </span>
+                )}
               </div>
               <div>
                 <h3 className={`font-bold font-display text-lg tracking-tight transition-colors ${
@@ -813,9 +811,6 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
             <h3 className="text-base font-semibold font-display text-theme-primary">
               {activeModuleData.name} ({activeModuleData.abbreviation})
             </h3>
-            <span className="text-xs text-theme-muted font-medium">
-              · {filteredTasks.filter((t) => t.isActive).length} verfügbar
-            </span>
           </div>
           {moduleHasActiveTasks && (
             <button
@@ -899,11 +894,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
                     <h4 className="font-semibold text-sm text-theme-primary group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors leading-snug">
                       <LatexTextRenderer text={task.name} />
                     </h4>
-                    {task.isActive ? (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full border border-emerald-500/20 shrink-0">
-                        Aktiv
-                      </span>
-                    ) : (
+                    {!task.isActive && (
                       <div className="flex items-center gap-1 text-theme-muted text-[11px] font-medium shrink-0">
                         <Lock className="w-3 h-3" aria-hidden="true" /> Bald
                       </div>

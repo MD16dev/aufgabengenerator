@@ -1,4 +1,4 @@
-import { Clock, Compass, BookOpen, Trophy, ArrowUpRight, Play, Pause, RotateCcw, Swords, FileText, Sparkles } from 'lucide-react';
+import { Clock, Compass, BookOpen, Trophy, ArrowUpRight, Play, Pause, RotateCcw, Swords, FileText } from 'lucide-react';
 import { usePomodoro } from '../hooks/usePomodoro';
 import type { UserProfile } from '../types';
 
@@ -31,16 +31,12 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
           aria-hidden="true"
         />
         <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-          <div className="space-y-2.5 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400 text-[11px] font-semibold">
-              <Sparkles className="w-3 h-3" aria-hidden="true" />
-              <span>67 dynamische Aufgabentypen · LA, DSAL &amp; BUS</span>
-            </div>
+          <div className="space-y-2 max-w-xl">
             <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary">
               Willkommen{user ? `, ${user.displayName}` : ' zurück'}
             </h2>
             <p className="text-theme-muted text-sm leading-relaxed">
-              Übe gezielt mit dynamisch generierten Aufgaben, simuliere echte Klausuren im Prüfungsmodus oder tritt im 1v1-Duell gegen Kommilitonen an.
+              Übe gezielt mit generierten Aufgaben, simuliere Klausuren im Prüfungsmodus oder tritt im 1v1-Duell gegen Kommilitonen an.
             </p>
           </div>
 
@@ -66,7 +62,6 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
                 <Compass className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                 <span>Schnellstart</span>
               </h3>
-              <span className="text-[11px] text-theme-muted font-medium">Wähle deinen Modus</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -74,8 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
                 icon={<BookOpen className="w-4 h-4" aria-hidden="true" />}
                 accent="violet"
                 title="Übungsaufgaben"
-                subtitle="Unendlich viele Aufgaben mit LaTeX-Rechenweg"
-                badge="67 Typen"
+                subtitle="Aufgaben mit Schritt-für-Schritt-Rechenweg"
                 onClick={() => setActiveTab('tasks')}
               />
               <BentoActionCard
@@ -83,15 +77,13 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
                 accent="blue"
                 title="Prüfungsmodus"
                 subtitle="Probeklausuren mit Zeitbudget & Note 1.0–5.0"
-                badge="Klausur"
                 onClick={() => setActiveTab('exam')}
               />
               <BentoActionCard
                 icon={<Swords className="w-4 h-4" aria-hidden="true" />}
                 accent="amber"
                 title="1v1 Duelle"
-                subtitle="Live-Matches mit identischen Aufgaben & Elo"
-                badge="Live"
+                subtitle="Matches mit identischen Aufgaben & Elo"
                 onClick={() => setActiveTab('duels')}
               />
               <BentoActionCard
@@ -99,14 +91,12 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
                 accent="emerald"
                 title="Bestenliste"
                 subtitle="Globale, Modul-, Aufgaben- & Elo-Rankings"
-                badge="Ranking"
                 onClick={() => setActiveTab('leaderboard')}
               />
             </div>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-theme-border flex flex-wrap items-center justify-between gap-2 text-xs text-theme-muted">
-            <span>Tipp: Nutze den schwebenden Timer rechts unten auf jeder Seite.</span>
+          <div className="mt-5 pt-4 border-t border-theme-border flex items-center justify-end text-xs text-theme-muted">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
@@ -235,9 +225,8 @@ const BentoActionCard: React.FC<{
   accent: 'violet' | 'emerald' | 'blue' | 'amber';
   title: string;
   subtitle: string;
-  badge: string;
   onClick: () => void;
-}> = ({ icon, accent, title, subtitle, badge, onClick }) => {
+}> = ({ icon, accent, title, subtitle, onClick }) => {
   const accentStyles = {
     violet: 'bg-violet-500/10 border-violet-500/20 text-violet-600 dark:text-violet-400',
     emerald: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400',
@@ -252,16 +241,11 @@ const BentoActionCard: React.FC<{
       className="surface-card rounded-xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer group hover:border-violet-500/35 hover:-translate-y-0.5"
     >
       <div className="flex items-center justify-between w-full">
-        <div className={`p-2 rounded-lg border ${accentStyles[accent]}`}>{icon}</div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-theme-bg border border-theme-border text-theme-muted">
-            {badge}
-          </span>
-          <ArrowUpRight
-            className="w-3.5 h-3.5 text-theme-muted group-hover:text-theme-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-            aria-hidden="true"
-          />
-        </div>
+        <div className={`p-2 rounded-lg border theme-icon-box ${accentStyles[accent]}`}>{icon}</div>
+        <ArrowUpRight
+          className="w-3.5 h-3.5 text-theme-muted group-hover:text-theme-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
+          aria-hidden="true"
+        />
       </div>
       <div>
         <span className="font-semibold text-sm text-theme-primary block">{title}</span>

@@ -1,4 +1,4 @@
-import { RefreshCw, Trophy, Zap } from 'lucide-react';
+import { RefreshCw, Trophy } from 'lucide-react';
 import { ModuleSelector } from './ModuleSelector';
 import { GenericTaskRunner } from './GenericTaskRunner';
 import { BusTaskRunner } from './BusTaskRunner';
@@ -87,17 +87,11 @@ export const TasksPage: React.FC<TasksPageProps> = ({
       <div className="w-full lg:w-[330px] shrink-0">
         <div className="glass-panel rounded-2xl p-5 h-full flex flex-col justify-between min-h-[400px]">
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
-                <h3 className="font-semibold font-display text-sm text-theme-primary">
-                  {activeTaskId ? 'Aufgaben-Rangliste' : 'Fach-Rangliste'}
-                </h3>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
-                Live
-              </span>
+            <div className="flex items-center gap-2 mb-1.5">
+              <Trophy className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
+              <h3 className="font-semibold font-display text-sm text-theme-primary">
+                {activeTaskId ? 'Aufgaben-Rangliste' : 'Fach-Rangliste'}
+              </h3>
             </div>
             <span className="text-[11px] font-medium text-theme-muted block mb-4 border-b border-theme-border pb-2.5 truncate">
               {activeTaskId ? TASK_LABELS[activeTaskId] || activeTaskId : MODULE_LABELS[activeModuleId] || 'LA - Lineare Algebra'}
@@ -119,10 +113,6 @@ export const TasksPage: React.FC<TasksPageProps> = ({
                 Noch keine Einträge vorhanden.<br />Löse Aufgaben, um hier zu erscheinen!
               </div>
             )}
-          </div>
-          <div className="mt-4 pt-3 border-t border-theme-border flex items-center gap-1.5 text-[11px] text-theme-muted font-medium">
-            <Zap className="w-3.5 h-3.5 text-violet-500" aria-hidden="true" />
-            <span>Aktualisiert sich automatisch beim Lösen</span>
           </div>
         </div>
       </div>

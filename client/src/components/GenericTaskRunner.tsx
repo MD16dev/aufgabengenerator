@@ -3,6 +3,7 @@ import { MathRenderer, LatexTextRenderer } from './MathRenderer';
 import { TreeRenderer } from './TreeRenderer';
 import { GraphRenderer } from './GraphRenderer';
 import { LineCodeRenderer } from './LineCodeRenderer';
+import { QamConstellationRenderer } from './QamConstellationRenderer';
 import { StepTaskRunner } from './StepTaskRunner';
 import { CheckCircle2, XCircle, HelpCircle, ArrowRight, RefreshCw, ArrowLeft, Lock, Eye } from 'lucide-react';
 import { API_BASE } from '../config';
@@ -93,6 +94,7 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   const [loading, setLoading] = useState<boolean>(!initialTask);
   const [error, setError] = useState<string | null>(null);
   const [userAnswer, setUserAnswer] = useState<string>('');
+  const [drawnLevels, setDrawnLevels] = useState<number[]>([]);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'correct' | 'incorrect'>('idle');
   const [showSolution, setShowSolution] = useState<boolean>(false);
@@ -157,6 +159,25 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskType, initialTask]);
+
+  useEffect(() => {
+    if (task?.lineCode?.mode === 'encode') {
+      const len = task.lineCode.levels.length;
+      if (examMode && userAnswerProp) {
+        const parsed = userAnswerProp.split(',').map((s) => Number(s.trim()));
+        if (parsed.length === len && parsed.every((n) => Number.isFinite(n))) {
+          setDrawnLevels(parsed);
+          setUserAnswer(parsed.join(','));
+          return;
+        }
+      }
+      const zeros = Array.from({ length: len }, () => 0);
+      setDrawnLevels(zeros);
+      setUserAnswer(zeros.join(','));
+    } else {
+      setDrawnLevels([]);
+    }
+  }, [task, examMode, userAnswerProp]);
 
   useEffect(() => {
     if (examMode && userAnswerProp !== undefined && task) {
@@ -444,8 +465,30 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                 <LineCodeRenderer
                   lineCode={task.lineCode}
                   showSignal={Boolean(task.lineCode.showInQuestion || showSolution || status === 'correct' || solutionMode)}
-                  showBits={Boolean(!task.lineCode.showInQuestion || showSolution || status === 'correct' || solutionMode)}
+                  showBits={Boolean(
+                    (task.lineCode.showBitsInQuestion !== undefined
+                      ? task.lineCode.showBitsInQuestion
+                      : !task.lineCode.showInQuestion) ||
+                      showSolution ||
+                      status === 'correct' ||
+                      solutionMode,
+                  )}
+                  interactive={task.lineCode.mode === 'encode' && status !== 'correct' && !isLocked && !solutionMode}
+                  userLevels={task.lineCode.mode === 'encode' ? drawnLevels : undefined}
+                  onChangeLevels={(next) => {
+                    setDrawnLevels(next);
+                    setUserAnswer(next.join(','));
+                  }}
+                  hideEncodingTitle={
+                    task.lineCode.mode === 'identify' && !showSolution && status !== 'correct' && !solutionMode
+                  }
                 />
+              </div>
+            ) : null}
+
+            {task.qamConstellation ? (
+              <div className="my-6 p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto flex justify-center" id="task-qam-question">
+                <QamConstellationRenderer constellation={task.qamConstellation} />
               </div>
             ) : null}
 
@@ -474,8 +517,10 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                     >
                       {choice.tree ? (
                         <TreeRenderer tree={choice.tree} />
+                      ) : choice.caption && /[\\$]/.test(choice.caption) ? (
+                        <div className="text-center py-4"><MathRenderer math={choice.caption} block /></div>
                       ) : (
-                        <div className="text-center py-4"><MathRenderer math={choice.caption ?? ''} block /></div>
+                        <div className="text-center py-3 text-sm font-semibold text-theme-primary">{choice.caption ?? ''}</div>
                       )}
                       {choice.caption && choice.tree ? (
                         <div className="text-center text-xs text-theme-muted mt-1">{choice.caption}</div>
@@ -488,14 +533,18 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-3">
-                {task.choices && task.choices.length > 0 ? (
+                {task.choices && task.choices.length > 0 ? null : task.lineCode?.mode === 'encode' ? (
                   <button
-                    type="submit"
-                    disabled={selectedChoice === null || status === 'correct' || isLocked}
-                    className="w-full px-6 py-3.5 bg-violet-600 hover:bg-violet-500 disabled:from-purple-800 disabled:to-indigo-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
-                    id="submit-answer-btn"
+                    type="button"
+                    disabled={status === 'correct' || isLocked}
+                    onClick={() => {
+                      const zeros = Array.from({ length: task.lineCode!.levels.length }, () => 0);
+                      setDrawnLevels(zeros);
+                      setUserAnswer(zeros.join(','));
+                    }}
+                    className="px-4 py-3.5 bg-theme-card hover:bg-[var(--card-hover)] border border-theme-border rounded-xl text-theme-secondary hover:text-theme-primary font-semibold text-sm transition-colors cursor-pointer disabled:opacity-40"
                   >
-                    {status === 'correct' ? 'Nächste Aufgabe' : 'Baum auswählen'}
+                    Zeichnung zurücksetzen
                   </button>
                 ) : (
                   <div className="relative flex-grow">

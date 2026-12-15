@@ -30,9 +30,10 @@ export function generateNyquistShannon(): TaskData {
 
     return {
       type: 'datkom_l1_nyquist_shannon',
+      examTitle: 'Signalübertragung: Nyquist und Shannon',
       mathQuery: `\\text{Modulation: } ${M}\\text{-QAM}, \\quad R = ${R}\\,\\text{Mbit/s}`,
       answer: String(B),
-      prompt: `Eine Netzwerkkarte nutzt ${M}-QAM ($V = ${M}$ Signalstufen) und erreicht eine Datenrate von $R = ${R}\\,\\text{Mbit/s}$. Berechne nach dem Nyquist-Theorem die minimale Bandbreite $B$ des Kanals in $\\text{MHz}$.`,
+      prompt: `Eine Netzwerkkarte nutzt ${M}-QAM ($V = ${M}$ Signalstufen) und erreicht eine Datenrate von $R = ${R}\\,\\text{Mbit/s}$. Berechnen Sie nach dem Nyquist-Theorem die minimale Bandbreite $B$ des Kanals in $\\text{MHz}$.`,
       inputHint: 'Gib die Bandbreite als ganze Zahl in MHz an (ohne Einheit, z.B. 20).',
       explanation: [
         `Nach dem Nyquist-Theorem gilt für die maximale Datenrate eines rauschfreien Kanals mit Bandbreite $B$ und $V$ Signalstufen:`,
@@ -58,9 +59,10 @@ export function generateNyquistShannon(): TaskData {
 
     return {
       type: 'datkom_l1_nyquist_shannon',
+      examTitle: 'Signalübertragung: Nyquist und Shannon',
       mathQuery: `B = ${B}\\,\\text{MHz}, \\quad V = ${V}\\text{ Stufen}, \\quad \\text{SNR}_{\\text{dB}} = ${snrDb}\\,\\text{dB}`,
       answer: ans,
-      prompt: `Ein Übertragungskanal besitzt eine Bandbreite von $B = ${B}\\,\\text{MHz}$, nutzt $V = ${V}$ Signalstufen und hat einen Signal-Rausch-Abstand von $\\text{SNR}_{\\text{dB}} = ${snrDb}\\,\\text{dB}$. Berechne die tatsächlich maximal erreichbare Datenrate $\\min(C_{\\text{Nyquist}}, C_{\\text{Shannon}})$ in $\\text{Mbit/s}$ (auf 2 Nachkommastellen gerundet).`,
+      prompt: `Ein Übertragungskanal besitzt eine Bandbreite von $B = ${B}\\,\\text{MHz}$, nutzt $V = ${V}$ Signalstufen und hat einen Signal-Rausch-Abstand von $\\text{SNR}_{\\text{dB}} = ${snrDb}\\,\\text{dB}$. Berechnen Sie die maximal erreichbare Datenrate unter Berücksichtigung beider Theoreme (Nyquist und Shannon) in $\\text{Mbit/s}$ (auf 2 Nachkommastellen gerundet).`,
       inputHint: 'Dezimalzahl in Mbit/s auf 2 Nachkommastellen gerundet (z.B. 99.66).',
       explanation: [
         `Nyquist-Grenze (rauschfrei): $$C_{\\text{Nyquist}} = 2 \\cdot B \\cdot \\log_2(V) = 2 \\cdot ${B} \\cdot ${bitsPerSymbol} = ${nyquist}\\,\\text{Mbit/s}.$$`,
@@ -79,9 +81,10 @@ export function generateNyquistShannon(): TaskData {
 
   return {
     type: 'datkom_l1_nyquist_shannon',
+    examTitle: 'Abtasttheorem',
     mathQuery: `\\text{Kanäle: } ${channels}, \\quad f_{\\max} = ${fMaxKHz}\\,\\text{kHz}, \\quad ${bitsPerSample}\\,\\text{Bit/Abtastwert}`,
     answer: String(rateKbps),
-    prompt: `Ein Audio-Stream mit ${channels} ${channels === 1 ? 'Kanal' : 'Kanälen'} enthält Frequenzen bis $f_{\\max} = ${fMaxKHz}\\,\\text{kHz}$. Jeder Abtastwert wird mit ${bitsPerSample} Bit codiert. Berechne nach dem Abtasttheorem die Datenrate in $\\text{kbit/s}$, die mindestens (bzw. strikt) zur verlustfreien Übertragung benötigt wird.`,
+    prompt: `Ein Audio-Stream mit ${channels} ${channels === 1 ? 'Kanal' : 'Kanälen'} enthält Frequenzen bis $f_{\\max} = ${fMaxKHz}\\,\\text{kHz}$. Jeder Abtastwert wird mit ${bitsPerSample} Bit codiert. Berechnen Sie nach dem Abtasttheorem die Datenrate in $\\text{kbit/s}$, die mindestens zur verlustfreien Übertragung benötigt wird.`,
     inputHint: 'Ganze Zahl in kbit/s ohne Einheit (z.B. 1920).',
     explanation: [
       `Nach dem Nyquist-Shannon-Abtasttheorem muss mit mindestens $f_s = 2 \\cdot f_{\\max}$ abgetastet werden:`,
@@ -258,32 +261,65 @@ export function generateCDM(): TaskData {
 }
 
 /* -------------------------------------------------------------------------- *
- * 4) Leitungscodes mit SVG-Signalverlauf (Übung 2.1 & Tutorium 2.2)          *
+ * 4) Leitungscodes mit SVG-Signalverlauf (Übersicht leitungscodes.pdf)       *
  * -------------------------------------------------------------------------- */
 
-function encodeLineCode(
-  encoding: 'Bi-Phase-S' | 'NRZ-M' | 'RZ' | 'Manchester' | 'AMI',
+export type LineCodeEncoding =
+  | 'NRZ-L'
+  | 'NRZ-M'
+  | 'NRZ-S'
+  | 'Bi-Phase-L (Manchester)'
+  | 'Bi-Phase-M'
+  | 'Bi-Phase-S'
+  | 'DBi-Phase-M (Diff. Manchester)'
+  | 'DBi-Phase-S'
+  | 'RZ'
+  | 'AMI'
+  | 'mod. AMI';
+
+export const ALL_LINE_CODES: readonly LineCodeEncoding[] = [
+  'NRZ-L',
+  'NRZ-M',
+  'NRZ-S',
+  'Bi-Phase-L (Manchester)',
+  'Bi-Phase-M',
+  'Bi-Phase-S',
+  'DBi-Phase-M (Diff. Manchester)',
+  'DBi-Phase-S',
+  'RZ',
+  'AMI',
+  'mod. AMI',
+] as const;
+
+export interface EncodedLineCode {
+  levels: number[];
+  bipolar: boolean;
+  hasInitialLevel: boolean;
+  rule: string;
+  efficiency: string;
+  /** True for codes not in the lecture where tasks state the rule explicitly (AMI, mod. AMI). */
+  includeRuleInPrompt: boolean;
+}
+
+export function encodeLineCode(
+  encoding: LineCodeEncoding,
   bits: string,
   initialLevel: number,
-): { levels: number[]; bipolar: boolean; rule: string; efficiency: string } {
+): EncodedLineCode {
   const levels: number[] = [];
 
-  if (encoding === 'Bi-Phase-S') {
-    let cur = initialLevel > 0 ? 1 : 0;
+  if (encoding === 'NRZ-L') {
     for (const b of bits) {
-      // Transition at every bit start
-      cur = 1 - cur;
-      const firstHalf = cur;
-      // Extra transition in bit middle for 0
-      if (b === '0') cur = 1 - cur;
-      const secondHalf = cur;
-      levels.push(firstHalf, secondHalf);
+      const lvl = b === '1' ? 1 : 0;
+      levels.push(lvl, lvl);
     }
     return {
       levels,
       bipolar: false,
-      rule: 'Wechsel an jedem Bitanfang; bei Bit 0 zusätzlich ein Wechsel in der Bitmitte (bei 1 kein Wechsel in der Mitte).',
-      efficiency: '50\\% (0,5 Bit/Schritt)',
+      hasInitialLevel: false,
+      rule: '1: hoher, 0: niedriger Pegel über das ganze Bit.',
+      efficiency: '100\\% (1 Schritt je Bit)',
+      includeRuleInPrompt: false,
     };
   }
 
@@ -296,21 +332,122 @@ function encodeLineCode(
     return {
       levels,
       bipolar: false,
-      rule: 'Pegelwechsel am Bitanfang genau bei einer 1; bei einer 0 bleibt der Pegel konstant.',
-      efficiency: '100\\% (1 Bit/Schritt)',
+      hasInitialLevel: true,
+      rule: 'Pegelwechsel am Bitanfang bei 1, keiner bei 0.',
+      efficiency: '100\\% (1 Schritt je Bit)',
+      includeRuleInPrompt: false,
     };
   }
 
-  if (encoding === 'Manchester') {
+  if (encoding === 'NRZ-S') {
+    let cur = initialLevel > 0 ? 1 : 0;
     for (const b of bits) {
-      if (b === '0') levels.push(1, 0);
+      if (b === '0') cur = 1 - cur;
+      levels.push(cur, cur);
+    }
+    return {
+      levels,
+      bipolar: false,
+      hasInitialLevel: true,
+      rule: 'Pegelwechsel am Bitanfang bei 0, keiner bei 1.',
+      efficiency: '100\\% (1 Schritt je Bit)',
+      includeRuleInPrompt: false,
+    };
+  }
+
+  if (encoding === 'Bi-Phase-L (Manchester)') {
+    for (const b of bits) {
+      // 1 fällt (hoch nach niedrig), 0 steigt (niedrig nach hoch)
+      if (b === '1') levels.push(1, 0);
       else levels.push(0, 1);
     }
     return {
       levels,
       bipolar: false,
-      rule: 'Bit 0 = fallende Flanke (1 → 0 in der Bitmitte), Bit 1 = steigende Flanke (0 → 1 in der Bitmitte).',
-      efficiency: '50\\% (0,5 Bit/Schritt)',
+      hasInitialLevel: false,
+      rule: 'Wechsel in jeder Bitmitte: 1 fällt (hoch nach niedrig), 0 steigt.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
+    };
+  }
+
+  if (encoding === 'Bi-Phase-M') {
+    let cur = initialLevel > 0 ? 1 : 0;
+    for (const b of bits) {
+      // Wechsel an jedem Bitanfang, bei 1 zusätzlich in der Bitmitte
+      cur = 1 - cur;
+      const firstHalf = cur;
+      if (b === '1') cur = 1 - cur;
+      const secondHalf = cur;
+      levels.push(firstHalf, secondHalf);
+    }
+    return {
+      levels,
+      bipolar: false,
+      hasInitialLevel: true,
+      rule: 'Wechsel an jedem Bitanfang, bei 1 zusätzlich in der Bitmitte.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
+    };
+  }
+
+  if (encoding === 'Bi-Phase-S') {
+    let cur = initialLevel > 0 ? 1 : 0;
+    for (const b of bits) {
+      // Wechsel an jedem Bitanfang, bei 0 zusätzlich in der Bitmitte
+      cur = 1 - cur;
+      const firstHalf = cur;
+      if (b === '0') cur = 1 - cur;
+      const secondHalf = cur;
+      levels.push(firstHalf, secondHalf);
+    }
+    return {
+      levels,
+      bipolar: false,
+      hasInitialLevel: true,
+      rule: 'Wechsel an jedem Bitanfang, bei 0 zusätzlich in der Bitmitte.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
+    };
+  }
+
+  if (encoding === 'DBi-Phase-M (Diff. Manchester)') {
+    let cur = initialLevel > 0 ? 1 : 0;
+    for (const b of bits) {
+      // Wechsel in jeder Bitmitte, bei 0 zusätzlich am Bitanfang
+      if (b === '0') cur = 1 - cur;
+      const firstHalf = cur;
+      cur = 1 - cur;
+      const secondHalf = cur;
+      levels.push(firstHalf, secondHalf);
+    }
+    return {
+      levels,
+      bipolar: false,
+      hasInitialLevel: true,
+      rule: 'Wechsel in jeder Bitmitte, bei 0 zusätzlich am Bitanfang.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
+    };
+  }
+
+  if (encoding === 'DBi-Phase-S') {
+    let cur = initialLevel > 0 ? 1 : 0;
+    for (const b of bits) {
+      // Wechsel in jeder Bitmitte, bei 1 zusätzlich am Bitanfang
+      if (b === '1') cur = 1 - cur;
+      const firstHalf = cur;
+      cur = 1 - cur;
+      const secondHalf = cur;
+      levels.push(firstHalf, secondHalf);
+    }
+    return {
+      levels,
+      bipolar: false,
+      hasInitialLevel: true,
+      rule: 'Wechsel in jeder Bitmitte, bei 1 zusätzlich am Bitanfang.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
     };
   }
 
@@ -321,58 +458,208 @@ function encodeLineCode(
     return {
       levels,
       bipolar: true,
-      rule: 'Bit 1 = +1 in der ersten Bithälfte, Bit 0 = -1 in der ersten Bithälfte; Rückkehr auf 0 in der zweiten Bithälfte.',
-      efficiency: '50\\% (0,5 Bit/Schritt)',
+      hasInitialLevel: false,
+      rule: '1: positiver, 0: negativer Puls in der ersten Bithälfte, danach Nullpegel.',
+      efficiency: '50\\% (2 Schritte je Bit)',
+      includeRuleInPrompt: false,
     };
   }
 
-  // AMI
-  let lastPolarity = initialLevel >= 0 ? 1 : -1;
+  if (encoding === 'AMI') {
+    let nextPolarity = 1;
+    for (const b of bits) {
+      if (b === '0') {
+        levels.push(0, 0);
+      } else {
+        levels.push(nextPolarity, nextPolarity);
+        nextPolarity = -nextPolarity;
+      }
+    }
+    return {
+      levels,
+      bipolar: true,
+      hasInitialLevel: false,
+      rule: '0: Nullpegel; 1: Puls über das ganze Bit, abwechselnd positiv und negativ.',
+      efficiency: '100\\% (1 Schritt je Bit)',
+      includeRuleInPrompt: true,
+    };
+  }
+
+  // mod. AMI
+  let nextPolarity = 1;
   for (const b of bits) {
-    if (b === '0') {
+    if (b === '1') {
       levels.push(0, 0);
     } else {
-      lastPolarity = -lastPolarity;
-      levels.push(lastPolarity, lastPolarity);
+      levels.push(nextPolarity, nextPolarity);
+      nextPolarity = -nextPolarity;
     }
   }
   return {
     levels,
     bipolar: true,
-    rule: 'Bit 0 = Pegel 0; Bit 1 wechselt alternierend zwischen +1 und -1.',
-    efficiency: '100\\% (1 Bit/Schritt)',
+    hasInitialLevel: false,
+    rule: '1: Nullpegel; 0: Puls über das ganze Bit, abwechselnd positiv und negativ (AMI mit vertauschten Rollen).',
+    efficiency: '100\\% (1 Schritt je Bit)',
+    includeRuleInPrompt: true,
   };
 }
 
-export function generateLineCodes(): TaskData {
-  const encoding = pick(['Bi-Phase-S', 'NRZ-M', 'RZ', 'Manchester', 'AMI'] as const);
-  const bits = Array.from({ length: 8 }, () => String(randInt(0, 1))).join('');
-  const initialLevel = encoding === 'RZ' ? 0 : encoding === 'AMI' ? pick([-1, 1]) : pick([0, 1]);
+export function generateLineCodes(
+  paramsOrMode?: Record<string, unknown> | 'decode' | 'encode' | 'identify',
+): TaskData {
+  const rawMode =
+    typeof paramsOrMode === 'string'
+      ? paramsOrMode
+      : typeof paramsOrMode?.mode === 'string'
+        ? paramsOrMode.mode
+        : undefined;
+  const mode: 'decode' | 'encode' | 'identify' =
+    rawMode === 'decode' || rawMode === 'encode' || rawMode === 'identify'
+      ? rawMode
+      : pick(['decode', 'encode', 'identify'] as const);
+  const encoding = pick(ALL_LINE_CODES);
+  const bitLen = mode === 'encode' ? 6 : 8;
 
-  const { levels, bipolar, rule, efficiency } = encodeLineCode(encoding, bits, initialLevel);
+  // Ensure a mix of 0s and 1s so codes are always distinguishable
+  let bits = '';
+  do {
+    bits = Array.from({ length: bitLen }, () => String(randInt(0, 1))).join('');
+  } while (!bits.includes('0') || !bits.includes('1'));
+
+  const initialLevel = pick([0, 1]);
+  const { levels, bipolar, hasInitialLevel, rule, efficiency, includeRuleInPrompt } = encodeLineCode(
+    encoding,
+    bits,
+    initialLevel,
+  );
 
   const halfStr = bits
     .split('')
     .map((b, i) => `Bit ${i + 1}: $(${levels[2 * i]},\\,${levels[2 * i + 1]}) \\Rightarrow \\texttt{${b}}$`)
     .join('; ');
 
+  if (mode === 'encode') {
+    const promptParts = [
+      `Skizzieren Sie den **${encoding}**-Signalverlauf für die dargestellte ${bitLen}-Bit-Folge.`,
+    ];
+    if (hasInitialLevel) {
+      promptParts.push('Beachten Sie den eingezeichneten Startpegel vor dem ersten Bit.');
+    }
+    if (includeRuleInPrompt) {
+      promptParts.push(`Regel: ${rule}`);
+    }
+
+    return {
+      type: 'datkom_l1_line_codes',
+      examTitle: 'Leitungscodes (Codieren)',
+      mathQuery: `\\text{Code: } \\textbf{${encoding}}, \\quad \\text{Bitfolge: } \\texttt{${bits}}`,
+      answer: levels.join(','),
+      prompt: promptParts.join(' '),
+      inputHint: 'Klicke im Diagramm auf die gewünschte Pegellinie pro Halbbit.',
+      lineCode: {
+        encoding,
+        bits,
+        initialLevel: hasInitialLevel ? initialLevel : 0,
+        levels,
+        bipolar,
+        hasInitialLevel,
+        showInQuestion: false,
+        showBitsInQuestion: true,
+        mode: 'encode',
+      },
+      explanation: [
+        `Codierregel (${encoding}): ${rule}`,
+        `Effizienz: ${efficiency}.`,
+        `Halbbit-Pegel je Bit: ${halfStr}.`,
+      ],
+    };
+  }
+
+  if (mode === 'identify') {
+    const targetKey = levels.join(',');
+    // Pick distractors with the same number of voltage levels that do NOT produce the same waveform
+    const pool = ALL_LINE_CODES.filter((c) => {
+      if (c === encoding) return false;
+      const cand = encodeLineCode(c, bits, initialLevel);
+      if (cand.bipolar !== bipolar) return false;
+      if (cand.levels.join(',') === targetKey) return false;
+      // Also ensure it doesn't accidentally match with the inverted initial level
+      const candAlt = encodeLineCode(c, bits, 1 - initialLevel);
+      if (candAlt.levels.join(',') === targetKey) return false;
+      return true;
+    });
+
+    // Shuffle pool and take up to 3 distractors
+    const shuffledPool = [...pool];
+    for (let i = shuffledPool.length - 1; i > 0; i--) {
+      const j = randInt(0, i);
+      [shuffledPool[i], shuffledPool[j]] = [shuffledPool[j], shuffledPool[i]];
+    }
+    const optionNames = [encoding, ...shuffledPool.slice(0, 3)];
+    for (let i = optionNames.length - 1; i > 0; i--) {
+      const j = randInt(0, i);
+      [optionNames[i], optionNames[j]] = [optionNames[j], optionNames[i]];
+    }
+
+    return {
+      type: 'datkom_l1_line_codes',
+      examTitle: 'Leitungscodes (Code erkennen)',
+      mathQuery: '',
+      answer: encoding,
+      choices: optionNames.map((name) => ({ id: name, caption: name })),
+      prompt: `Welcher **Leitungscode** erzeugt den dargestellten Signalverlauf für die angegebene ${bitLen}-Bit-Folge?`,
+      lineCode: {
+        encoding,
+        bits,
+        initialLevel: hasInitialLevel ? initialLevel : 0,
+        levels,
+        bipolar,
+        hasInitialLevel,
+        showInQuestion: true,
+        showBitsInQuestion: true,
+        mode: 'identify',
+      },
+      explanation: [
+        `Gesuchter Leitungscode: **${encoding}**.`,
+        `Codierregel: ${rule}`,
+        `Halbbit-Pegel: ${halfStr}.`,
+      ],
+    };
+  }
+
+  // Default: 'decode'
+  const promptParts = [
+    `Dekodieren Sie die ${bitLen}-Bit-Folge aus dem dargestellten **${encoding}**-Signalverlauf.`,
+  ];
+  if (hasInitialLevel) {
+    promptParts.push('Beachten Sie den eingezeichneten Startpegel vor dem ersten Bit.');
+  }
+  if (includeRuleInPrompt) {
+    promptParts.push(`Regel: ${rule}`);
+  }
+
   return {
     type: 'datkom_l1_line_codes',
-    mathQuery: `\\text{Code: } \\textbf{${encoding}}, \\quad \\text{Länge: } 8\\,\\text{Bit}`,
+    examTitle: 'Leitungscodes (Dekodieren)',
+    mathQuery: `\\text{Code: } \\textbf{${encoding}}, \\quad \\text{Länge: } ${bitLen}\\,\\text{Bit}`,
     answer: bits,
-    prompt: `Dekodiere die 8-Bit-Folge aus dem dargestellten **${encoding}**-Signalverlauf. Beachte den eingezeichneten Startpegel vor dem ersten Bit.`,
+    prompt: promptParts.join(' '),
     inputHint: '8-Bit-Folge ohne Leerzeichen (z.B. 01011001).',
     lineCode: {
       encoding,
       bits,
-      initialLevel,
+      initialLevel: hasInitialLevel ? initialLevel : 0,
       levels,
       bipolar,
+      hasInitialLevel,
       showInQuestion: true,
+      showBitsInQuestion: false,
+      mode: 'decode',
     },
     explanation: [
       `Codierregel (${encoding}): ${rule}`,
-      `Effizienz je Schritt: ${efficiency}.`,
+      `Effizienz: ${efficiency}.`,
       `Halbbit-Pegel und dekodierte Bits: ${halfStr}.`,
       `Gesuchte Bitfolge: $$\\texttt{${bits}}$$`,
     ],
@@ -380,44 +667,69 @@ export function generateLineCodes(): TaskData {
 }
 
 /* -------------------------------------------------------------------------- *
- * 5) 8-QAM Konstellationsdiagramm (Tutorium 2.4)                             *
+ * 5) 8-QAM Konstellationsdiagramm (Tutorium 2.4 & Zusatzaufgaben 2.3)        *
  * -------------------------------------------------------------------------- */
 
-const QAM8_TABLE: readonly { bits: string; phase: number; amp: string }[] = [
-  { bits: '000', phase: 0, amp: '0.5' },
-  { bits: '001', phase: 0, amp: '1' },
-  { bits: '010', phase: 90, amp: '0.5' },
-  { bits: '011', phase: 90, amp: '1' },
-  { bits: '100', phase: 180, amp: '0.5' },
-  { bits: '101', phase: 180, amp: '1' },
-  { bits: '110', phase: 270, amp: '0.5' },
-  { bits: '111', phase: 270, amp: '1' },
+const QAM8_TABLE: readonly { bits: string; phase: number; amp: number; ampLabel: string }[] = [
+  { bits: '000', phase: 0, amp: 0.5, ampLabel: '0{,}5' },
+  { bits: '001', phase: 0, amp: 1, ampLabel: '1' },
+  { bits: '010', phase: 90, amp: 0.5, ampLabel: '0{,}5' },
+  { bits: '011', phase: 90, amp: 1, ampLabel: '1' },
+  { bits: '100', phase: 180, amp: 0.5, ampLabel: '0{,}5' },
+  { bits: '101', phase: 180, amp: 1, ampLabel: '1' },
+  { bits: '110', phase: 270, amp: 0.5, ampLabel: '0{,}5' },
+  { bits: '111', phase: 270, amp: 1, ampLabel: '1' },
 ];
 
 export function generateQamModulation(): TaskData {
+  const variant = randInt(0, 1);
+
+  if (variant === 1) {
+    // Variant 1: Encode a 3-bit symbol -> read phase (deg) and amplitude from constellation diagram
+    const sym = pick(QAM8_TABLE);
+    const ampStr = sym.amp === 0.5 ? '0.5' : '1';
+    return {
+      type: 'datkom_l1_qam',
+      examTitle: '8-QAM (Codieren)',
+      mathQuery: `\\text{Zu sendendes Symbol: } \\texttt{${sym.bits}}`,
+      answer: `${sym.phase},${ampStr}`,
+      qamConstellation: {
+        innerAmp: 0.5,
+        outerAmp: 1,
+        points: QAM8_TABLE.map((p) => ({ bits: p.bits, phaseDeg: p.phase, amp: p.amp })),
+      },
+      prompt: `Übertragen wird mit der im Konstellationsdiagramm dargestellten Variante der 8-QAM (innerer Kreis: Amplitude $0{,}5$, äußerer Kreis: Amplitude $1$, Phase $\\varphi$ ab positiver I-Achse gegen den Uhrzeigersinn). Bestimmen Sie für das Bit-Triplett $\\texttt{${sym.bits}}$ die zugehörige **Phase $\\varphi$ (in Grad)** und **Amplitude $A$** im Format \`Phase,Amplitude\`.`,
+      inputHint: 'Format: Phase,Amplitude (z.B. 90,0.5 oder 180,1).',
+      explanation: [
+        `Im Konstellationsdiagramm liegt der Punkt $\\texttt{${sym.bits}}$ auf dem ${sym.amp === 0.5 ? 'inneren Kreis ($A = 0{,}5$)' : 'äußeren Kreis ($A = 1$)'} bei einem Winkel von $\\varphi = ${sym.phase}^\\circ$ gegen den Uhrzeigersinn ab der positiven I-Achse.`,
+        `Signalparameter: $$\\varphi = ${sym.phase}^\\circ,\\quad A = ${sym.ampLabel} \\quad\\Rightarrow\\quad \\texttt{${sym.phase},${ampStr}}$$`,
+      ],
+    };
+  }
+
   const chosen = Array.from({ length: 3 }, () => pick(QAM8_TABLE));
   const bitstream = chosen.map((s) => s.bits).join('');
 
-  const constRows = QAM8_TABLE.map(
-    (s) => `\\texttt{${s.bits}} & ${s.phase}^\\circ & ${s.amp}`,
-  ).join(' \\\\ ');
-
   const signalDesc = chosen
-    .map((s, i) => `\\text{Symbol } ${i + 1}:\\; \\varphi = ${s.phase}^\\circ,\\; A = ${s.amp}`)
+    .map((s, i) => `\\text{Symbol } ${i + 1}:\\; \\varphi = ${s.phase}^\\circ,\\; A = ${s.ampLabel}`)
     .join(' \\\\ ');
 
   return {
     type: 'datkom_l1_qam',
-    mathQuery:
-      `\\begin{array}{c|c|c} \\text{Triplett} & \\varphi & A \\\\ \\hline ${constRows} \\end{array}` +
-      `\\qquad \\begin{aligned} ${signalDesc} \\end{aligned}`,
+    examTitle: '8-QAM (Dekodieren)',
+    mathQuery: `\\begin{aligned} ${signalDesc} \\end{aligned}`,
     answer: bitstream,
-    prompt: `Bei einer 8-QAM (3 Bit pro Symbol, $s(t) = A\\sin(2\\pi f t + \\varphi)$) werden nacheinander die drei rechts angegebenen Symbole empfangen. Dekodiere die resultierende 9-Bit-Folge anhand der Konstellationstabelle.`,
+    qamConstellation: {
+      innerAmp: 0.5,
+      outerAmp: 1,
+      points: QAM8_TABLE.map((p) => ({ bits: p.bits, phaseDeg: p.phase, amp: p.amp })),
+    },
+    prompt: `Übertragen wird mit der im Konstellationsdiagramm dargestellten Variante der 8-QAM. Jeweils drei aufeinanderfolgende Bits bilden ein Symbol. Die inneren Punkte haben die Amplitude $0{,}5$, die äußeren die Amplitude $1$. Ein Symbol wird als $A\\sin(2\\pi f t + \\varphi)$ übertragen; die Phase $\\varphi$ wird von der positiven I-Achse gegen den Uhrzeigersinn gemessen. Dekodieren Sie die drei empfangenen Symbole in die resultierende 9-Bit-Folge.`,
     inputHint: '9-Bit-Folge ohne Leerzeichen (z.B. 010101110).',
     explanation: [
-      `Jedes 8-QAM-Symbol codiert $\\log_2(8) = 3$ Bit über seine Phase $\\varphi$ und Amplitude $A$:`,
+      `Jedes 8-QAM-Symbol codiert $\\log_2(8) = 3$ Bit über seine Phase $\\varphi$ (ab positiver I-Achse gegen den Uhrzeigersinn) und Amplitude $A$:`,
       ...chosen.map(
-        (s, i) => `Symbol ${i + 1} ($\\varphi = ${s.phase}^\\circ,\\; A = ${s.amp}$) $\\mapsto \\texttt{${s.bits}}$.`,
+        (s, i) => `Symbol ${i + 1} ($\\varphi = ${s.phase}^\\circ,\\; A = ${s.ampLabel}$) $\\mapsto \\texttt{${s.bits}}$.`,
       ),
       `Zusammengesetzte 9-Bit-Folge: $$\\texttt{${bitstream}}$$`,
     ],
