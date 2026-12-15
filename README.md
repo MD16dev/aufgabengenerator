@@ -4,6 +4,7 @@
 Dynamisch generierte Übungsaufgaben mit Schritt-für-Schritt-Musterlösungen in LaTeX, Probeklausuren im Prüfungsmodus, Echtzeit-1v1-Duelle mit Elo-Wertung, Live-Leaderboards und ein integrierter Pomodoro-Timer – alles in einem modernen Monorepo.
 
 <p>
+  <a href="https://aufgabengenerator.com"><img alt="Live Demo" src="https://img.shields.io/badge/Live-aufgabengenerator.com-22c55e?style=flat" /></a>
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5%2F6-3178C6?logo=typescript&logoColor=white" />
   <img alt="Express" src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" />
@@ -11,6 +12,8 @@ Dynamisch generierte Übungsaufgaben mit Schritt-für-Schritt-Musterlösungen in
   <img alt="Socket.IO" src="https://img.shields.io/badge/Socket.IO-Realtime_Duels-010101?logo=socketdotio&logoColor=white" />
   <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white" />
 </p>
+
+> 🌐 **Live-Version:** Du kannst den AufgabenGenerator direkt ohne lokale Installation unter **[aufgabengenerator.com](https://aufgabengenerator.com)** nutzen.
 
 ---
 
