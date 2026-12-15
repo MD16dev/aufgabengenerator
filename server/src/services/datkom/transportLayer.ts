@@ -139,11 +139,37 @@ export function generateInternetChecksum(): TaskData {
   const checksum = (~sumFinal) & 0xffff;
   const ans = hex4(checksum);
 
+  const variant = randInt(0, 1);
+  if (variant === 1) {
+    // Variant 1: Receiver-side verification (valid or 1-bit corrupted checksum)
+    const isValid = randInt(0, 1) === 1;
+    const rxChecksum = isValid ? checksum : checksum ^ (1 << randInt(0, 15));
+    const checkRaw = sumFinal + rxChecksum;
+    const checkFolded = (checkRaw & 0xffff) + (checkRaw >>> 16);
+
+    return {
+      type: 'datkom_l4_checksum',
+      examTitle: 'Internet-Prüfsumme (Empfängerprüfung)',
+      mathQuery: `W_1 = \\texttt{0x${hex4(w1)}}, \\quad W_2 = \\texttt{0x${hex4(w2)}}, \\quad W_3 = \\texttt{0x${hex4(w3)}}, \\quad \\text{Checksum} = \\texttt{0x${hex4(rxChecksum)}}`,
+      answer: isValid ? 'Ja' : 'Nein',
+      prompt: `Ein Empfänger erhält die drei 16-Bit-Datenworte $W_1, W_2, W_3$ zusammen mit der 16-Bit-Internet-Prüfsumme. Prüfen Sie mittels Einerkomplement-Addition, ob das Paket als fehlerfrei akzeptiert wird. (Antwort: \`Ja\` oder \`Nein\`)`,
+      inputHint: 'Ja oder Nein',
+      explanation: [
+        `Einerkomplement-Summe der Datenworte: $W_1 + W_2 + W_3 = \\texttt{0x${hex4(sumFinal)}}$.`,
+        `Addition der empfangenen Prüfsumme: $\\texttt{0x${hex4(sumFinal)}} + \\texttt{0x${hex4(rxChecksum)}} = \\texttt{0x${hex4(checkFolded)}}$.`,
+        isValid
+          ? `Da das Ergebnis $\\texttt{0xFFFF}$ (nur Einsen) ist, wird das Paket als **fehlerfrei** akzeptiert (**Ja**).`
+          : `Da das Ergebnis $\\texttt{0x${hex4(checkFolded)}} \\neq \\texttt{0xFFFF}$ ist, liegt ein **Übertragungsfehler** vor (**Nein**).`,
+      ],
+    };
+  }
+
   return {
     type: 'datkom_l4_checksum',
+    examTitle: 'Internet-Prüfsumme',
     mathQuery: `W_1 = \\texttt{0x${hex4(w1)}}, \\quad W_2 = \\texttt{0x${hex4(w2)}}, \\quad W_3 = \\texttt{0x${hex4(w3)}}`,
     answer: ans,
-    prompt: `Berechne die 16-Bit-Internet-Prüfsumme (UDP/TCP, Einerkomplement-Summe mit End-Around-Carry und abschließender Bit-Invertierung) über die drei 16-Bit-Worte $W_1, W_2, W_3$. Gib das Ergebnis als 4-stellige Hexadezimalzahl an (ohne $\\texttt{0x}$).`,
+    prompt: `Berechnen Sie die 16-Bit-Internet-Prüfsumme (UDP/TCP, Einerkomplement-Summe mit End-Around-Carry und abschließender Bit-Invertierung) über die drei 16-Bit-Worte $W_1, W_2, W_3$. Geben Sie das Ergebnis als 4-stellige Hexadezimalzahl an (ohne $\\texttt{0x}$).`,
     inputHint: '4-stellige Hex-Zahl ohne 0x (z.B. 3A1F).',
     explanation: [
       `1. Addition $W_1 + W_2$: $\\texttt{0x${hex4(w1)}} + \\texttt{0x${hex4(w2)}} = \\texttt{0x${sum12Raw.toString(16).toUpperCase()}}$ ${carry1 ? `$\\xrightarrow{\\text{Übertrag } +1} \\texttt{0x${hex4(sum12)}}$` : `(kein Übertrag)`}.`,

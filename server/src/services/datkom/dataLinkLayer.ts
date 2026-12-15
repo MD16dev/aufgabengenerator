@@ -128,12 +128,56 @@ export function generateCRC(): TaskData {
   for (let i = 1; i < 8; i++) msg += String(randInt(0, 1));
 
   const { remainder, steps } = computeCrc(msg, poly.bits);
+  const variant = randInt(0, 1);
+
+  if (variant === 1) {
+    // Variant 1: Receiver-side CRC check (corrupted or error-free transmitted frame)
+    const transmitted = msg + remainder;
+    const introduceError = randInt(0, 1) === 1;
+    let received = transmitted;
+    let flipIdx = -1;
+    if (introduceError) {
+      flipIdx = randInt(0, transmitted.length - 1);
+      received =
+        transmitted.slice(0, flipIdx) +
+        (transmitted[flipIdx] === '1' ? '0' : '1') +
+        transmitted.slice(flipIdx + 1);
+    }
+
+    // Divide received directly by G(x) without appending zeros
+    const rxArr = received.split('').map(Number);
+    const gen = poly.bits.split('').map(Number);
+    for (let i = 0; i <= rxArr.length - gen.length; i++) {
+      if (rxArr[i] === 1) {
+        for (let j = 0; j < gen.length; j++) rxArr[i + j] ^= gen[j];
+      }
+    }
+    const rxRem = rxArr.slice(rxArr.length - r).join('');
+    const isErrorFree = rxRem === '0'.repeat(r);
+
+    return {
+      type: 'datkom_l2_crc',
+      examTitle: 'CRC (Empfängerprüfung)',
+      mathQuery: `T = \\texttt{${received}}, \\quad G(x) = ${poly.latex} \\;\\;(\\texttt{${poly.bits}})`,
+      answer: rxRem,
+      prompt: `Ein Empfänger erhält die mittels CRC gesicherte Bitfolge $T$ zum Generatorpolynom $G(x)$. Führen Sie die Polynomdivision modulo 2 durch und geben Sie den ${r}-Bit-Rest an (bei fehlerfreier Übertragung $\\texttt{${'0'.repeat(r)}}$).`,
+      inputHint: `${r}-Bit-Rest ohne Leerzeichen (z.B. ${'0'.repeat(r)}).`,
+      explanation: [
+        `Am Empfänger wird die empfangene Bitfolge $T = \\texttt{${received}}$ direkt (ohne Anhängen von Nullen) modulo 2 durch $G = \\texttt{${poly.bits}}$ dividiert.`,
+        `Der verbleibende ${r}-Bit-Rest lautet: $$\\text{Rest} = \\texttt{${rxRem}}$$`,
+        isErrorFree
+          ? `Da der Rest gleich $0$ ist, wird **kein Übertragungsfehler** erkannt.`
+          : `Da der Rest $\\neq 0$ ist, erkennt der Empfänger einen **Übertragungsfehler** (Bit an 0-basierter Position ${flipIdx} war gekippt).`,
+      ],
+    };
+  }
 
   return {
     type: 'datkom_l2_crc',
+    examTitle: 'CRC (Prüfsumme berechnen)',
     mathQuery: `M = \\texttt{${msg}}, \\quad G(x) = ${poly.latex} \\;\\;(\\texttt{${poly.bits}})`,
     answer: remainder,
-    prompt: `Berechne die ${r}-Bit-CRC-Prüfsumme für die Nachricht $M$ mit dem Generatorpolynom $G(x)$.`,
+    prompt: `Berechnen Sie die ${r}-Bit-CRC-Prüfsumme für die Nachricht $M$ mit dem Generatorpolynom $G(x)$.`,
     inputHint: `${r}-Bit-Prüfsumme ohne Leerzeichen (z.B. ${'0'.repeat(r - 1)}1).`,
     explanation: [
       `Grad des Generatorpolynoms: $r = ${r}$. Wir hängen $r = ${r}$ Nullen an $M$ an: $M' = \\texttt{${msg}${'0'.repeat(r)}}$.`,
@@ -178,7 +222,7 @@ function encodeHamming(dataBits: number[]): number[] {
 }
 
 export function generateHammingCode(): TaskData {
-  const variant = randInt(0, 1);
+  const variant = randInt(0, 2);
 
   if (variant === 0) {
     // Encode 4 data bits into Hamming(7,4) with even parity (compact & exam-friendly)
@@ -189,9 +233,10 @@ export function generateHammingCode(): TaskData {
 
     return {
       type: 'datkom_l2_hamming',
+      examTitle: 'Hamming-Code (Codieren)',
       mathQuery: `\\text{Nutzdaten: } \\texttt{${dataStr}} \\quad (\\text{gerade Parität})`,
       answer: codeStr,
-      prompt: `Berechne das 7-Bit-Hamming-Codewort (Prüfbits an den Zweierpotenzen $1, 2, 4$, gerade Parität) für die 4-Bit-Dateneinheit.`,
+      prompt: `Berechnen Sie das 7-Bit-Hamming-Codewort (Prüfbits an den Zweierpotenzen $1, 2, 4$, gerade Parität) für die 4-Bit-Dateneinheit.`,
       inputHint: '7-Bit-Codewort ohne Leerzeichen (z.B. 0110011).',
       explanation: [
         `Anordnung der 7 Positionen: $(p_1, p_2, d_1, p_4, d_2, d_3, d_4) = (p_1, p_2, ${data[0]}, p_4, ${data[1]}, ${data[2]}, ${data[3]})$.`,
@@ -203,7 +248,7 @@ export function generateHammingCode(): TaskData {
     };
   }
 
-  // Variant 1: Decode 12-bit Hamming(12,8) with 1 flipped bit -> find error position (1..12)
+  // Variants 1 & 2: Decode 12-bit Hamming(12,8) with 1 flipped bit
   const data = Array.from({ length: 8 }, () => randInt(0, 1));
   const validCode = encodeHamming(data); // length 12
   const errPos = randInt(1, 12); // 1-indexed error position
@@ -223,11 +268,31 @@ export function generateHammingCode(): TaskData {
   const failedChecks = [1, 2, 4, 8].filter((_, k) => syndBits[k] === 1);
   const recGrouped = `${received.slice(0, 4).join('')}\\,${received.slice(4, 8).join('')}\\,${received.slice(8, 12).join('')}`;
 
+  if (variant === 2) {
+    // Variant 2 (Zusatzaufgaben 4.2b): Correct the codeword and output original 8-bit payload
+    const dataStr = data.join('');
+    return {
+      type: 'datkom_l2_hamming',
+      examTitle: 'Hamming-Code (Dekodieren & Korrigieren)',
+      mathQuery: `\\text{Empfangen: } \\texttt{${recGrouped}} \\quad (\\text{gerade Parität})`,
+      answer: dataStr,
+      prompt: `Sie empfangen die 12-Bit-Hamming-Sequenz (Positionen von links nach rechts ab 1 nummeriert, Prüfbits an $1, 2, 4, 8$, gerade Parität) mit genau einem Bitfehler. Korrigieren Sie das Codewort und geben Sie die ursprüngliche **8-Bit-Nutzdatenfolge** an.`,
+      inputHint: '8-Bit-Nutzdatenfolge ohne Leerzeichen (z.B. 10110010).',
+      explanation: [
+        `Prüfung der Paritätsgruppen: $p_1 = ${syndBits[0]},\\; p_2 = ${syndBits[1]},\\; p_4 = ${syndBits[2]},\\; p_8 = ${syndBits[3]}$.`,
+        `Das Syndrom ergibt die Fehlerposition: $${failedChecks.join(' + ')} = ${errPos}$.`,
+        `Nach Kippen von Bit ${errPos} lautet das korrigierte Codewort $\\texttt{${validCode.join('')}}$.`,
+        `Auslesen der Nutzdatenbits an den Positionen $3, 5, 6, 7, 9, 10, 11, 12$: $$\\texttt{${dataStr}}$$`,
+      ],
+    };
+  }
+
   return {
     type: 'datkom_l2_hamming',
+    examTitle: 'Hamming-Code (Fehlerposition)',
     mathQuery: `\\text{Empfangen: } \\texttt{${recGrouped}} \\quad (\\text{gerade Parität})`,
     answer: String(errPos),
-    prompt: `Du empfängst eine 12-Bit-Hamming-Sequenz (Prüfbits an Position $1, 2, 4, 8$, gerade Parität) mit genau einem Bitfehler. Bestimme die 1-basierte Position (1 bis 12) des gekippten Bits.`,
+    prompt: `Sie empfangen eine 12-Bit-Hamming-Sequenz (Positionen von links nach rechts ab 1 nummeriert, Prüfbits an $1, 2, 4, 8$, gerade Parität) mit genau einem Bitfehler. Bestimmen Sie die 1-basierte Position (1 bis 12) des gekippten Bits.`,
     inputHint: 'Ganze Zahl zwischen 1 und 12 (z.B. 5).',
     explanation: [
       `Prüfung der Paritätsgruppen (1-basiert, gerade Parität):`,

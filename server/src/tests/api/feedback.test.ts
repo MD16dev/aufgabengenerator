@@ -69,6 +69,32 @@ describe('Feedback API Endpoints', () => {
     expect(res.body.error).toHaveProperty('message');
   });
 
+  it('should reject feedback with a message longer than 1000 characters', async () => {
+    const res = await request(app)
+      .post('/api/feedback')
+      .send({
+        category: 'FEEDBACK',
+        message: 'a'.repeat(1001),
+        email: testEmail
+      })
+      .expect(400);
+
+    expect(res.body.error.message).toContain('1000');
+  });
+
+  it('should reject feedback with an email longer than 254 characters', async () => {
+    const res = await request(app)
+      .post('/api/feedback')
+      .send({
+        category: 'FEEDBACK',
+        message: testMessageGuest,
+        email: `${'a'.repeat(247)}@test.de`
+      })
+      .expect(400);
+
+    expect(res.body.error.message).toContain('254');
+  });
+
   it('should reject feedback with an invalid category', async () => {
     const res = await request(app)
       .post('/api/feedback')

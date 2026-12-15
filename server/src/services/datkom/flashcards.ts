@@ -149,10 +149,10 @@ export const DATKOM_FLASHCARDS: DatkomFlashcard[] = [
     id: 'l1-3',
     layer: 'l1',
     layerLabel: 'Schicht 1: Bitübertragung',
-    topic: 'Bi-Phase-S vs. Manchester',
-    question: 'Wie funktioniert die Codierung bei **Bi-Phase-S (Differential Manchester)** im Vergleich zu **NRZ-M**?',
+    topic: 'Bi-Phase-L, DBi-Phase-M & NRZ-M/S',
+    question: 'Wie unterscheiden sich **Bi-Phase-L (Manchester)**, **DBi-Phase-M (Diff. Manchester)**, **Bi-Phase-S** und **NRZ-M** in ihren Codierregeln?',
     answer:
-      '**Bi-Phase-S**: An *jedem* Bitanfang erfolgt ein Pegelwechsel; bei einer **0** zusätzlich ein Wechsel in der Bitmitte (bei 1 kein Wechsel in der Mitte). **NRZ-M (Mark)**: Pegelwechsel am Bitanfang genau bei einer **1**, kein Wechsel bei einer **0**.',
+      '**Bi-Phase-L (Manchester)**: Wechsel in jeder Bitmitte — **1** fällt (`1 -> 0`), **0** steigt (`0 -> 1`). **DBi-Phase-M (Diff. Manchester)**: Wechsel in jeder Bitmitte, bei **0** zusätzlich am Bitanfang. **Bi-Phase-S**: Wechsel an *jedem* Bitanfang, bei **0** zusätzlich in der Bitmitte. **NRZ-M**: Pegelwechsel am Bitanfang bei **1**, keiner bei **0**.',
   },
   {
     id: 'l1-4',
@@ -222,18 +222,18 @@ export const DATKOM_FLASHCARDS: DatkomFlashcard[] = [
     layer: 'l1',
     layerLabel: 'Schicht 1: Bitübertragung',
     topic: '4B/5B-Kodierung',
-    question: 'Wie funktioniert die **4B/5B-Kodierung** (z.B. in Fast Ethernet) und welche Vorteile hat sie gegenüber Manchester?',
+    question: 'Wie funktioniert die **4B/5B-Kodierung** (z.B. in FDDI / Fast Ethernet) und welche Vorteile hat sie gegenüber Manchester?',
     answer:
-      'Je **4 Nutzbits** werden auf ein festes **5-Bit-Codewort** abgebildet (Effizienz **80\\%** statt 50\\% bei Manchester). Die 16 gültigen Codewörter sind so gewählt, dass höchstens drei Nullen in Folge auftreten (sichere Taktrückgewinnung mit NRZI); die übrigen 16 Codewörter dienen als Steuer- und Fehlersymbole.',
+      'Je **4 Datenbits** werden per Tabelle auf eine **5-Bit-Codegruppe** abgebildet und mit **NRZ-M** (Wechsel bei 1) übertragen (Effizienz **80\\%** statt 50\\% bei Manchester). Die 16 Daten-Codegruppen begrenzen die Nullen auf höchstens drei in Folge (mindestens ein Wechsel in vier Schritten); von den übrigen 16 Codegruppen sind **8 Steuerzeichen** (`Q, I, H, J, K, T, R, S`) und **8 ungültig**.',
   },
   {
     id: 'l1-12',
     layer: 'l1',
     layerLabel: 'Schicht 1: Bitübertragung',
-    topic: '4B3T-Kodierung (ISDN)',
-    question: 'Was bewirkt die **4B3T-Kodierung** im ISDN und wie wird Gleichstromfreiheit erreicht?',
+    topic: '4B/3T-Kodierung (ISDN)',
+    question: 'Was bewirkt die **4B/3T-Kodierung** im ISDN und wie wird Gleichstromfreiheit erreicht?',
     answer:
-      'Je **4 Binärbits** werden in **3 ternäre Symbole** ($-, 0, +$) umgesetzt (Schrittgeschwindigkeit sinkt um $25\\,\\%$). Zur **Gleichstromfreiheit** wird die laufende digitale Summe (Disparität) verfolgt und je nach Vorzeichen aus verschiedenen Codetabellen ein Codewort gewählt, das die Summe wieder Richtung $0$ zieht.',
+      'Je **4 Datenbits** werden als **3 ternäre Symbole** (`+`, `0`, `-`) übertragen (Effizienz **133\\%**, 4 Bit in 3 Schritten). Zur **Gleichstromfreiheit** hängt die Wahl des Codeworts vom Zustand **S1 bis S4** ab — der laufenden Summe der gesendeten Pegel (Start in S1, bleibt stets zwischen 1 und 4).',
   },
   {
     id: 'l1-13',

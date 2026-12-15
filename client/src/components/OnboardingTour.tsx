@@ -60,7 +60,7 @@ const STEPS: TourStep[] = [
   {
     title: 'Willkommen beim AufgabenGenerator',
     description:
-      'Lerne effizienter für deine Klausuren: 67 dynamische Aufgabentypen für Lineare Algebra, DSAL und Betriebssysteme – inklusive Rechenweg, Prüfungsmodus und Live-Duellen.',
+      'Übe für deine Klausuren in Lineare Algebra, DSAL, Betriebssysteme und Datenkommunikation – mit Rechenweg, Prüfungsmodus und 1v1-Duellen.',
     icon: <Compass className="w-6 h-6 text-violet-600 dark:text-violet-400" />,
     targetId: '',
   },

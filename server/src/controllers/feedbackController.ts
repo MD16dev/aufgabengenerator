@@ -2,6 +2,11 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../utils/db';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+const MAX_FEEDBACK_MESSAGE_LENGTH = 1000;
+const MAX_FEEDBACK_EMAIL_LENGTH = 254;
+const MAX_ISSUE_TITLE_LENGTH = 150;
+const MAX_ISSUE_BODY_LENGTH = 2000;
+
 function isAdmin(req: AuthenticatedRequest): boolean {
   return !!req.user && req.user.isAdmin === true;
 }
@@ -37,8 +42,16 @@ export const createFeedback = async (req: AuthenticatedRequest, res: Response, n
       return res.status(400).json({ error: { message: 'Ungültige Kategorie. Erlaubt sind BUG oder FEEDBACK.' } });
     }
 
-    if (message.trim().length < 5) {
+    if (typeof message !== 'string' || message.trim().length < 5) {
       return res.status(400).json({ error: { message: 'Die Nachricht muss mindestens 5 Zeichen lang sein.' } });
+    }
+
+    if (message.trim().length > MAX_FEEDBACK_MESSAGE_LENGTH) {
+      return res.status(400).json({ error: { message: `Die Nachricht darf maximal ${MAX_FEEDBACK_MESSAGE_LENGTH} Zeichen lang sein.` } });
+    }
+
+    if (email && (typeof email !== 'string' || email.trim().length > MAX_FEEDBACK_EMAIL_LENGTH)) {
+      return res.status(400).json({ error: { message: `Die E-Mail-Adresse darf maximal ${MAX_FEEDBACK_EMAIL_LENGTH} Zeichen lang sein.` } });
     }
 
     const feedback = await prisma.feedback.create({
@@ -144,8 +157,16 @@ export const createGitHubIssue = async (req: AuthenticatedRequest, res: Response
       return res.status(400).json({ error: { message: 'Der Issue-Titel muss mindestens 3 Zeichen lang sein.' } });
     }
 
+    if (issueTitle.length > MAX_ISSUE_TITLE_LENGTH) {
+      return res.status(400).json({ error: { message: `Der Issue-Titel darf maximal ${MAX_ISSUE_TITLE_LENGTH} Zeichen lang sein.` } });
+    }
+
     if (issueBody.length < 5) {
       return res.status(400).json({ error: { message: 'Die Issue-Beschreibung muss mindestens 5 Zeichen lang sein.' } });
+    }
+
+    if (issueBody.length > MAX_ISSUE_BODY_LENGTH) {
+      return res.status(400).json({ error: { message: `Die Issue-Beschreibung darf maximal ${MAX_ISSUE_BODY_LENGTH} Zeichen lang sein.` } });
     }
 
     const githubToken = process.env.GITHUB_TOKEN;

@@ -639,6 +639,7 @@ const ExamReview: React.FC<ExamReviewProps> = ({
   onCancel,
 }) => {
   const [submitting, setSubmitting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const manualCount = plan.filter((p) => !p.autoGraded).length;
   const gradedManual = plan.filter((p, idx) => !p.autoGraded && results[getExamTaskKey(idx, p.taskTypeId)] !== undefined).length;
@@ -691,6 +692,33 @@ const ExamReview: React.FC<ExamReviewProps> = ({
             Noch {manualCount - gradedManual} manuell zu bewertende Aufgabe(n)
           </p>
         )}
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={async () => {
+              try {
+                setExportingPdf(true);
+                await downloadExamLatexPdf({
+                  moduleId,
+                  durationMin,
+                  plan,
+                  getTask: (idx, taskTypeId) => taskCache.get(getExamTaskKey(idx, taskTypeId)),
+                  includeSolutions: true,
+                });
+              } catch (err: any) {
+                alert(err?.message || 'PDF-Export fehlgeschlagen.');
+              } finally {
+                setExportingPdf(false);
+              }
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold text-sm rounded-xl border border-theme-border transition-all cursor-pointer disabled:opacity-50"
+            title="Probeklausur inklusive Musterlösungen als LaTeX-PDF herunterladen"
+          >
+            {exportingPdf ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            {exportingPdf ? 'Erstelle PDF…' : 'Musterlösung als PDF herunterladen'}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-6">

@@ -89,33 +89,44 @@ function renderSvg(id: WikiDiagramId): React.ReactNode {
         </svg>
       );
 
-    /* 2. Line Codes Comparison on bit sequence 0 1 0 1 1 0 */
+    /* 2. Line Codes Comparison on lecture bit sequence 10110001101 (leitungscodes.pdf) */
     case 'line_codes_compare': {
-      const bits = ['0', '1', '0', '1', '1', '0'];
-      const bw = 64;
-      const x0 = 110;
-      const tracks: { name: string; yTop: number; yBot: number; pts: number[] }[] = [
-        // 2 half-bits per bit (12 values), normalized 0 (low), 0.5 (mid), 1 (high)
-        { name: 'NRZ-M (Start 0)', yTop: 34, yBot: 64, pts: [0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1] },
-        { name: 'Bi-Phase-S (0)', yTop: 84, yBot: 114, pts: [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1] },
-        { name: 'Manchester', yTop: 134, yBot: 164, pts: [1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0] },
-        { name: 'AMI (bipolar)', yTop: 184, yBot: 214, pts: [0.5, 0.5, 1, 1, 0.5, 0.5, 0, 0, 1, 1, 0.5, 0.5] },
+      const bits = ['1', '0', '1', '1', '0', '0', '0', '1', '1', '0', '1'];
+      const bw = 36;
+      const initW = 16;
+      const xStart = 148;
+      const x0 = xStart + initW;
+      const tracks: { name: string; yTop: number; yBot: number; init?: number; pts: number[] }[] = [
+        // 2 half-bits per bit (22 values), normalized 0 (low / -1), 0.5 (0 in bipolar), 1 (high / +1)
+        { name: 'NRZ-L', yTop: 32, yBot: 58, pts: [1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1] },
+        { name: 'NRZ-M', yTop: 76, yBot: 102, init: 1, pts: [0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1] },
+        { name: 'Bi-Phase-L (Manch.)', yTop: 120, yBot: 146, pts: [1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0] },
+        { name: 'Bi-Phase-S', yTop: 164, yBot: 190, init: 0, pts: [1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0] },
+        { name: 'DBi-Phase-M', yTop: 208, yBot: 234, init: 0, pts: [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0] },
+        { name: 'AMI (bipolar)', yTop: 252, yBot: 278, pts: [1, 1, 0.5, 0.5, 0, 0, 1, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 1, 1, 0.5, 0.5, 0, 0] },
       ];
       return (
-        <svg viewBox="0 0 540 235" className="w-full max-w-[560px] h-auto">
+        <svg viewBox="0 0 580 295" className="w-full max-w-[580px] h-auto">
           {bits.map((b, i) => (
             <g key={i}>
-              <line x1={x0 + i * bw} y1="24" x2={x0 + i * bw} y2="222" stroke="#cbd5e1" strokeDasharray="3 3" />
-              <text x={x0 + i * bw + bw / 2} y="18" textAnchor="middle" fontSize="13" fontWeight="700" fill="#1e293b">
+              <line x1={x0 + i * bw} y1="24" x2={x0 + i * bw} y2="286" stroke="#cbd5e1" strokeDasharray="3 3" />
+              <text x={x0 + i * bw + bw / 2} y="18" textAnchor="middle" fontSize="12" fontWeight="700" fill="#1e293b">
                 {b}
               </text>
             </g>
           ))}
-          <line x1={x0 + bits.length * bw} y1="24" x2={x0 + bits.length * bw} y2="222" stroke="#cbd5e1" strokeDasharray="3 3" />
+          <line x1={x0 + bits.length * bw} y1="24" x2={x0 + bits.length * bw} y2="286" stroke="#cbd5e1" strokeDasharray="3 3" />
           {tracks.map((tr) => {
             const yOf = (v: number) => tr.yBot - v * (tr.yBot - tr.yTop);
-            let d = `M ${x0} ${yOf(tr.pts[0])}`;
-            let prev = yOf(tr.pts[0]);
+            let d = '';
+            let prev: number;
+            if (tr.init !== undefined) {
+              prev = yOf(tr.init);
+              d = `M ${xStart} ${prev} L ${x0} ${prev}`;
+            } else {
+              prev = yOf(tr.pts[0]);
+              d = `M ${x0} ${prev}`;
+            }
             for (let i = 0; i < tr.pts.length; i++) {
               const xs = x0 + i * (bw / 2);
               const xe = xs + bw / 2;
@@ -126,11 +137,11 @@ function renderSvg(id: WikiDiagramId): React.ReactNode {
             }
             return (
               <g key={tr.name}>
-                <text x={x0 - 10} y={(tr.yTop + tr.yBot) / 2 + 4} textAnchor="end" fontSize="11" fontWeight="600" fill="#334155">
+                <text x={xStart - 8} y={(tr.yTop + tr.yBot) / 2 + 4} textAnchor="end" fontSize="10.5" fontWeight="600" fill="#334155">
                   {tr.name}
                 </text>
                 <line x1={x0} y1={tr.yBot} x2={x0 + bits.length * bw} y2={tr.yBot} stroke="#e2e8f0" />
-                <path d={d} fill="none" stroke="#7c3aed" strokeWidth="2.5" strokeLinejoin="round" />
+                <path d={d} fill="none" stroke="#7c3aed" strokeWidth="2.2" strokeLinejoin="round" />
               </g>
             );
           })}

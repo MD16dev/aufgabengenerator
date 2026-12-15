@@ -23,50 +23,56 @@
 }
 
 :root {
-  /* Theme 1: Clean Dark (Obsidian & Violet) */
+  /* Theme 1: Clean Dark (Deep Obsidian & Soft Violet) */
   color-scheme: dark;
-  --canvas-bg: #09090b;
-  --bg-glow: radial-gradient(ellipse 75% 45% at 50% -10%, rgba(124, 58, 237, 0.13), transparent 70%);
-  --bg-dot: rgba(255, 255, 255, 0.035);
+  --canvas-bg: #0c0e14;
+  --bg-glow:
+    radial-gradient(ellipse 72% 48% at 22% -8%, rgba(124, 58, 237, 0.16), transparent 68%),
+    radial-gradient(ellipse 60% 45% at 84% 108%, rgba(79, 70, 229, 0.12), transparent 65%),
+    linear-gradient(180deg, #0d1018 0%, #0a0c12 100%);
+  --bg-dot: rgba(255, 255, 255, 0.03);
 
   --text-primary: #fafafa;
   --text-secondary: #d4d4d8;
   --text-muted: #a1a1aa;
 
-  --glass-bg: #111114;
-  --glass-border: #27272a;
-  --glass-highlight: rgba(255, 255, 255, 0.04);
-  --card-bg: #18181b;
-  --card-hover: #202025;
-  --input-bg: #0c0c0f;
-  --ring-track: #27272a;
+  --glass-bg: rgba(18, 20, 28, 0.88);
+  --glass-border: #272936;
+  --glass-highlight: rgba(255, 255, 255, 0.045);
+  --card-bg: #171923;
+  --card-hover: #1f2230;
+  --input-bg: #0e1017;
+  --ring-track: #272936;
 
-  --border-muted: #27272a;
-  --border-t: #27272a;
+  --border-muted: #272936;
+  --border-t: #272936;
   --shadow-color: rgba(0, 0, 0, 0.45);
-  --modal-bg: #111114;
+  --modal-bg: #13151f;
 
   --brand-accent: #8b5cf6;
   --brand-emerald: #10b981;
-  --scrollbar-track: #09090b;
-  --scrollbar-thumb: #3f3f46;
+  --scrollbar-track: #0c0e14;
+  --scrollbar-thumb: #3f4254;
 
   accent-color: var(--brand-accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 :root.light {
-  /* Theme 2: Clean Light (Alabaster & Violet) */
+  /* Theme 2: Clean Light (Alabaster & Soft Lavender) */
   color-scheme: light;
-  --canvas-bg: #f4f6f9;
-  --bg-glow: radial-gradient(ellipse 80% 45% at 50% -12%, rgba(109, 40, 217, 0.055), transparent 68%);
+  --canvas-bg: #f3f5fa;
+  --bg-glow:
+    radial-gradient(ellipse 75% 45% at 20% -10%, rgba(109, 40, 217, 0.065), transparent 68%),
+    radial-gradient(ellipse 65% 45% at 85% 105%, rgba(56, 189, 248, 0.06), transparent 68%),
+    linear-gradient(180deg, #f6f8fc 0%, #eff2f8 100%);
   --bg-dot: transparent;
 
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
 
-  --glass-bg: #ffffff;
+  --glass-bg: rgba(255, 255, 255, 0.92);
   --glass-border: #e2e8f0;
   --glass-highlight: rgba(255, 255, 255, 1);
   --card-bg: #f8fafc;
@@ -81,7 +87,7 @@
 
   --brand-accent: #6d28d9;
   --brand-emerald: #059669;
-  --scrollbar-track: #f4f6f9;
+  --scrollbar-track: #f3f5fa;
   --scrollbar-thumb: #cbd5e1;
 
   accent-color: var(--brand-accent);
@@ -89,35 +95,38 @@
 }
 
 :root.theme-plants {
-  /* Theme 3: Plants (Lush Botanical Sage & Forest Green) */
+  /* Theme 3: Plants (Sunlit Botanical Sage & Forest Green) */
   color-scheme: light;
-  --canvas-bg: #d9e7d8;
-  --bg-glow: radial-gradient(ellipse 85% 55% at 50% -10%, rgba(22, 101, 52, 0.22), transparent 70%);
-  --bg-dot: rgba(20, 83, 45, 0.08);
+  --canvas-bg: #d4e4d2;
+  --bg-glow:
+    radial-gradient(ellipse 70% 50% at 82% -5%, rgba(254, 249, 195, 0.42), transparent 68%),
+    radial-gradient(ellipse 75% 55% at 15% 105%, rgba(21, 128, 61, 0.16), transparent 68%),
+    linear-gradient(160deg, #deecdc 0%, #d2e4d0 55%, #c6dcc4 100%);
+  --bg-dot: rgba(20, 83, 45, 0.045);
 
   --text-primary: #11261a;
   --text-secondary: #264634;
   --text-muted: #4b6b57;
 
-  --glass-bg: #eef5ed;
+  --glass-bg: rgba(240, 247, 239, 0.9);
   --glass-border: #b3ccb2;
-  --glass-highlight: rgba(255, 255, 255, 0.7);
-  --card-bg: #e1ede0;
-  --card-hover: #d3e5d2;
+  --glass-highlight: rgba(255, 255, 255, 0.72);
+  --card-bg: #e3efe2;
+  --card-hover: #d5e6d4;
   --input-bg: #f6fbf5;
   --ring-track: #b7d0b6;
 
   --border-muted: #b3ccb2;
   --border-t: #b3ccb2;
-  --shadow-color: rgba(17, 56, 32, 0.12);
+  --shadow-color: rgba(17, 56, 32, 0.11);
   --modal-bg: #eef5ed;
 
   --brand-accent: #15803d;
   --brand-emerald: #047857;
-  --scrollbar-track: #d9e7d8;
+  --scrollbar-track: #d4e4d2;
   --scrollbar-thumb: #84ad83;
 
-  /* Remap primary violet/purple/indigo accents to botanical forest green */
+  /* Remap accents to harmonious botanical forest/moss/teal tones */
   --color-violet-400: #22c55e;
   --color-violet-500: #16a34a;
   --color-violet-600: #15803d;
@@ -126,6 +135,20 @@
   --color-purple-600: #15803d;
   --color-indigo-500: #059669;
   --color-indigo-600: #047857;
+  --color-blue-400: #14b8a6;
+  --color-blue-500: #0d9488;
+  --color-blue-600: #0f766e;
+  --color-sky-400: #2dd4bf;
+  --color-sky-500: #14b8a6;
+  --color-sky-600: #0f766e;
+  --color-pink-400: #65a30d;
+  --color-pink-500: #4d7c0f;
+  --color-pink-600: #3f6212;
+  --color-amber-400: #84cc16;
+  --color-amber-500: #65a30d;
+  --color-amber-600: #4d7c0f;
+  --icon-box-bg: rgba(21, 128, 61, 0.11);
+  --icon-box-border: rgba(21, 128, 61, 0.22);
 
   accent-color: var(--brand-accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -134,33 +157,36 @@
 :root.theme-coffee {
   /* Theme 4: Coffee (Warm Café Latte & Roasted Espresso) */
   color-scheme: light;
-  --canvas-bg: #e8dac8;
-  --bg-glow: radial-gradient(ellipse 85% 55% at 50% -10%, rgba(146, 64, 14, 0.22), transparent 70%);
-  --bg-dot: rgba(120, 53, 15, 0.075);
+  --canvas-bg: #e5d5c1;
+  --bg-glow:
+    radial-gradient(ellipse 75% 50% at 18% -8%, rgba(255, 247, 237, 0.55), transparent 68%),
+    radial-gradient(ellipse 70% 55% at 88% 108%, rgba(146, 64, 14, 0.16), transparent 68%),
+    linear-gradient(165deg, #efe3d2 0%, #e6d5bf 55%, #dac4a8 100%);
+  --bg-dot: rgba(120, 53, 15, 0.04);
 
   --text-primary: #27160c;
   --text-secondary: #4e3221;
   --text-muted: #785947;
 
-  --glass-bg: #f5ece0;
+  --glass-bg: rgba(246, 237, 226, 0.9);
   --glass-border: #d2bda5;
-  --glass-highlight: rgba(255, 250, 244, 0.75);
-  --card-bg: #eadcc9;
-  --card-hover: #dfd0ba;
+  --glass-highlight: rgba(255, 250, 244, 0.78);
+  --card-bg: #ebdecb;
+  --card-hover: #e0d1bb;
   --input-bg: #fbf6ee;
   --ring-track: #d4bfa7;
 
   --border-muted: #d2bda5;
   --border-t: #d2bda5;
-  --shadow-color: rgba(78, 42, 18, 0.13);
+  --shadow-color: rgba(78, 42, 18, 0.12);
   --modal-bg: #f5ece0;
 
   --brand-accent: #9a3412;
   --brand-emerald: #0f766e;
-  --scrollbar-track: #e8dac8;
+  --scrollbar-track: #e5d5c1;
   --scrollbar-thumb: #b59879;
 
-  /* Remap primary violet/purple/indigo accents to roasted espresso & amber */
+  /* Remap accents to harmonious roasted espresso, caramel & bronze tones */
   --color-violet-400: #d97706;
   --color-violet-500: #b45309;
   --color-violet-600: #9a3412;
@@ -169,41 +195,58 @@
   --color-purple-600: #9a3412;
   --color-indigo-500: #92400e;
   --color-indigo-600: #78350f;
+  --color-blue-400: #c2410c;
+  --color-blue-500: #9a3412;
+  --color-blue-600: #7c2d12;
+  --color-sky-400: #d97706;
+  --color-sky-500: #b45309;
+  --color-sky-600: #92400e;
+  --color-pink-400: #b45309;
+  --color-pink-500: #9a3412;
+  --color-pink-600: #7c2d12;
+  --color-emerald-400: #a16207;
+  --color-emerald-500: #854d0e;
+  --color-emerald-600: #713f12;
+  --icon-box-bg: rgba(154, 52, 18, 0.1);
+  --icon-box-border: rgba(154, 52, 18, 0.2);
 
   accent-color: var(--brand-accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 :root.theme-ocean {
-  /* Theme 5: Midnight Ocean (Deep Navy & Luminous Cyan) */
+  /* Theme 5: Midnight Ocean (Deep Marine & Luminous Cyan) */
   color-scheme: dark;
-  --canvas-bg: #060d19;
-  --bg-glow: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(14, 165, 233, 0.22), transparent 70%);
-  --bg-dot: rgba(148, 197, 255, 0.05);
+  --canvas-bg: #08182e;
+  --bg-glow:
+    radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.24), transparent 68%),
+    radial-gradient(ellipse 60% 45% at 85% 95%, rgba(6, 182, 212, 0.14), transparent 68%),
+    linear-gradient(180deg, #091d36 0%, #07162a 52%, #051122 100%);
+  --bg-dot: rgba(186, 230, 253, 0.035);
 
   --text-primary: #f0f9ff;
   --text-secondary: #cbd5e1;
-  --text-muted: #7da0be;
+  --text-muted: #82a8c8;
 
-  --glass-bg: #0c1729;
-  --glass-border: #1e3352;
-  --glass-highlight: rgba(186, 230, 253, 0.06);
-  --card-bg: #112038;
-  --card-hover: #172b4a;
-  --input-bg: #081120;
-  --ring-track: #1e3352;
+  --glass-bg: rgba(12, 27, 48, 0.86);
+  --glass-border: #1e3a5f;
+  --glass-highlight: rgba(186, 230, 253, 0.07);
+  --card-bg: #122542;
+  --card-hover: #183156;
+  --input-bg: #091527;
+  --ring-track: #1e3a5f;
 
-  --border-muted: #1e3352;
-  --border-t: #1e3352;
-  --shadow-color: rgba(2, 6, 23, 0.55);
-  --modal-bg: #0c1729;
+  --border-muted: #1e3a5f;
+  --border-t: #1e3a5f;
+  --shadow-color: rgba(2, 10, 26, 0.55);
+  --modal-bg: #0c1b30;
 
   --brand-accent: #0ea5e9;
   --brand-emerald: #10b981;
-  --scrollbar-track: #060d19;
-  --scrollbar-thumb: #2b476e;
+  --scrollbar-track: #08182e;
+  --scrollbar-thumb: #2b4e78;
 
-  /* Remap primary violet/purple/indigo accents to ocean sky & cyan */
+  /* Remap accents to harmonious marine cyan, sky & seafoam tones */
   --color-violet-400: #38bdf8;
   --color-violet-500: #0ea5e9;
   --color-violet-600: #0284c7;
@@ -212,6 +255,14 @@
   --color-purple-600: #0284c7;
   --color-indigo-500: #06b6d4;
   --color-indigo-600: #0891b2;
+  --color-pink-400: #22d3ee;
+  --color-pink-500: #06b6d4;
+  --color-pink-600: #0891b2;
+  --color-amber-400: #67e8f9;
+  --color-amber-500: #22d3ee;
+  --color-amber-600: #06b6d4;
+  --icon-box-bg: rgba(14, 165, 233, 0.12);
+  --icon-box-border: rgba(56, 189, 248, 0.24);
 
   accent-color: var(--brand-accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -264,9 +315,9 @@ body {
   font-family: var(--font-sans);
   background-color: var(--canvas-bg);
   background-image:
-    var(--bg-glow),
-    radial-gradient(var(--bg-dot) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
+    radial-gradient(var(--bg-dot) 1px, transparent 1px),
+    var(--bg-glow);
+  background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
   color: var(--text-primary);
   min-height: 100vh;
@@ -274,7 +325,26 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Theme-specific subtle vector backdrop visibility */
+.theme-art {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+:root.theme-ocean .theme-art-ocean,
+:root.theme-plants .theme-art-plants,
+:root.theme-coffee .theme-art-coffee {
+  opacity: 1;
+}
+
+/* Theme-integrated icon container for specialty themes (Plants, Coffee, Ocean) */
+:root.theme-plants .theme-icon-box,
+:root.theme-coffee .theme-icon-box,
+:root.theme-ocean .theme-icon-box {
+  background: var(--icon-box-bg);
+  border-color: var(--icon-box-border);
 }
 
 /* Accessible focus rings across interactive elements */
@@ -286,6 +356,8 @@ body {
 /* Crisp layered surface panel */
 .glass-panel {
   background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 0 var(--glass-highlight),

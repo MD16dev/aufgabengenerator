@@ -77,6 +77,7 @@ export interface GraphJSON {
   vertices: string[];
   edges: { from: string; to: string; weight?: number; label?: string }[];
   layout?: { vertex: string; x: number; y: number }[];
+  nodeShape?: 'circle' | 'box';
 }
 
 export interface LineCodeJSON {
@@ -85,7 +86,28 @@ export interface LineCodeJSON {
   initialLevel: number;
   levels: number[];
   bipolar?: boolean;
+  hasInitialLevel?: boolean;
   showInQuestion?: boolean;
+  showBitsInQuestion?: boolean;
+  mode?: 'decode' | 'encode' | 'identify';
+}
+
+export interface QamConstellationPoint {
+  bits: string;
+  phaseDeg: number;
+  amp: number;
+}
+
+export interface QamConstellationJSON {
+  points: QamConstellationPoint[];
+  innerAmp: number;
+  outerAmp: number;
+}
+
+export interface ExamTableJSON {
+  headers: string[];
+  rows: string[][];
+  caption?: string;
 }
 
 /**
@@ -105,6 +127,9 @@ export interface TaskData {
   steps?: TaskStep[];
   graph?: GraphJSON;
   lineCode?: LineCodeJSON;
+  qamConstellation?: QamConstellationJSON;
+  examTable?: ExamTableJSON;
+  examTitle?: string;
   /** Optional explicit task description shown before the solution. */
   taskList?: string[];
 }

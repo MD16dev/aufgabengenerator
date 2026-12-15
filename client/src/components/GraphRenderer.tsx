@@ -29,12 +29,17 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
   highlightEdges = [],
   highlightVertices = [],
 }) => {
-  const pad = 40;
+  const isBox = graph.nodeShape === 'box';
+  const pad = isBox ? 56 : 40;
+  const effectiveHeight = isBox ? Math.min(height, 150) : height;
   const coords: Record<string, { x: number; y: number }> = {};
 
   if (graph.layout && graph.layout.length === graph.vertices.length) {
     for (const p of graph.layout) {
-      coords[p.vertex] = { x: pad + p.x * (width - 2 * pad), y: pad + p.y * (height - 2 * pad) };
+      coords[p.vertex] = {
+        x: pad + p.x * (width - 2 * pad),
+        y: pad + p.y * (effectiveHeight - 2 * pad),
+      };
     }
   } else {
     const n = graph.vertices.length;
@@ -42,10 +47,13 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
       const angle = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
       coords[v] = {
         x: width / 2 + (width / 2 - pad) * Math.cos(angle),
-        y: height / 2 + (height / 2 - pad) * Math.sin(angle),
+        y: effectiveHeight / 2 + (effectiveHeight / 2 - pad) * Math.sin(angle),
       };
     });
   }
+
+  const boxHalfW = (label: string) => Math.max(38, label.length * 4.4 + 14);
+  const boxHalfH = 18;
 
   const isHiEdge = (a: string, b: string) =>
     highlightEdges.some(
@@ -97,10 +105,20 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
     const len = Math.hypot(dx, dy) || 1;
     const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
     const r = 18;
-    const x1 = a.x + (dx / len) * r;
-    const y1 = a.y + (dy / len) * r;
-    const x2 = b.x - (dx / len) * r;
-    const y2 = b.y - (dy / len) * r;
+    const clipOffset = (label: string, ux: number, uy: number) => {
+      if (!isBox) return r;
+      const hw = boxHalfW(label);
+      const hh = boxHalfH;
+      const tx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity;
+      const ty = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity;
+      return Math.min(tx, ty);
+    };
+    const offA = clipOffset(e.from, dx / len, dy / len);
+    const offB = clipOffset(e.to, dx / len, dy / len);
+    const x1 = a.x + (dx / len) * offA;
+    const y1 = a.y + (dy / len) * offA;
+    const x2 = b.x - (dx / len) * offB;
+    const y2 = b.y - (dy / len) * offB;
     const bidirectional = graph.directed && hasReverse(e.from, e.to);
     const bowSide = bidirectional && edgeKey(e.from, e.to) < edgeKey(e.to, e.from) ? 1 : -1;
     const bow = bidirectional ? 26 : 0;
@@ -108,11 +126,11 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
     const py = dx / len;
     const mx = (x1 + x2) / 2 + px * bow * bowSide;
     const my = (y1 + y2) / 2 + py * bow * bowSide;
-    
-    // Position label at 38% along the edge/curve instead of exact midpoint.
-    // This shifts labels away from the center of the ring where edges cross,
-    // making them significantly cleaner and easier to read.
-    const t = 0.38;
+
+    // For clean straight undirected/chain edges, center the label right on the edge
+    // (like Zusatzaufgaben.pdf Aufgabe 7.1 & 6.1). For directed graphs with crossing edges,
+    // keep the 38% offset so bidirectional arrows stay readable.
+    const t = bow === 0 && (!graph.directed || isBox) ? 0.5 : 0.38;
     const mt = 1 - t;
     const kx = bow === 0
       ? x1 + (x2 - x1) * t
@@ -121,8 +139,8 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
       ? y1 + (y2 - y1) * t
       : mt * mt * y1 + 2 * mt * t * my + t * t * y2;
 
-    const lx = kx + px * (bow === 0 ? 12 : 6) * bowSide;
-    const ly = ky + py * (bow === 0 ? 12 : 6) * bowSide - 2;
+    const lx = isBox ? kx : bow === 0 && !graph.directed ? kx : kx + px * (bow === 0 ? 12 : 6) * bowSide;
+    const ly = isBox ? ky - 14 : bow === 0 && !graph.directed ? ky : ky + py * (bow === 0 ? 12 : 6) * bowSide - 2;
     geoms.push({ e, idx, a, b, x1, y1, x2, y2, hi, bidirectional, bowSide, bow, mx, my, px, py, lx, ly, angleDeg });
   });
 
@@ -234,7 +252,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
     for (const g of geoms) {
       if (g.e.weight === undefined) continue;
       const nx = Math.max(MARGIN, Math.min(width - MARGIN, g.lx));
-      const ny = Math.max(MARGIN, Math.min(height - MARGIN, g.ly));
+      const ny = Math.max(MARGIN, Math.min(effectiveHeight - MARGIN, g.ly));
       if (nx !== g.lx || ny !== g.ly) { g.lx = nx; g.ly = ny; moved = true; }
     }
     if (!moved) break;
@@ -242,7 +260,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
 
   return (
     <svg
-      viewBox={`0 0 ${width} ${height}`}
+      viewBox={`0 0 ${width} ${effectiveHeight}`}
       width="100%"
       className={className}
       style={{ maxWidth: width }}
@@ -259,7 +277,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
           markerHeight="7"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#a855f7" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
         </marker>
         <marker
           id="graph-arrow-hi"
@@ -353,8 +371,8 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
             )}
             {(e.label !== undefined || e.weight !== undefined) && (() => {
               const labelStr = e.label !== undefined ? e.label : String(e.weight);
-              const hasArrow = graph.directed;
-              const bgWidth = labelStr.length * 6.8 + (hasArrow ? 18 : 12);
+              const hasArrow = graph.directed && !isBox;
+              const bgWidth = labelStr.length * 6.6 + (hasArrow ? 18 : 10);
               const bgHeight = 17;
               return (
                 <g>
@@ -363,18 +381,18 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
                     y={ly - bgHeight / 2 - 2}
                     width={bgWidth}
                     height={bgHeight}
-                    rx="4"
+                    rx="3"
                     fill="#ffffff"
-                    stroke={hi ? '#10b981' : '#cbd5e1'}
-                    strokeWidth="1"
+                    stroke={isBox ? 'none' : hi ? '#10b981' : '#e2e8f0'}
+                    strokeWidth={isBox ? 0 : 1}
                   />
                   <text
                     x={hasArrow ? lx - 4 : lx}
                     y={ly + 3}
                     textAnchor="middle"
-                    fontSize="10.5"
-                    fontWeight="bold"
-                    fill={hi ? '#047857' : '#475569'}
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={hi ? '#047857' : '#1e293b'}
                   >
                     {labelStr}
                   </text>
@@ -396,6 +414,34 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
         const c = coords[v];
         if (!c) return null;
         const hi = isHiVert(v);
+        if (isBox) {
+          const hw = boxHalfW(v);
+          const hh = boxHalfH;
+          return (
+            <g key={v}>
+              <rect
+                x={c.x - hw}
+                y={c.y - hh}
+                width={hw * 2}
+                height={hh * 2}
+                rx="4"
+                fill={hi ? '#10b981' : '#ffffff'}
+                stroke={hi ? '#059669' : '#334155'}
+                strokeWidth={2}
+              />
+              <text
+                x={c.x}
+                y={c.y + 4.5}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight="700"
+                fill={hi ? '#ffffff' : '#0f172a'}
+              >
+                {v}
+              </text>
+            </g>
+          );
+        }
         return (
           <g key={v}>
             <circle
@@ -403,8 +449,8 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
               cy={c.y}
               r={18}
               fill={hi ? '#10b981' : '#ffffff'}
-              stroke={hi ? '#059669' : '#7c3aed'}
-              strokeWidth={2.5}
+              stroke={hi ? '#059669' : '#334155'}
+              strokeWidth={2.2}
             />
             <text
               x={c.x}
@@ -412,7 +458,7 @@ export const GraphRenderer: React.FC<GraphRendererProps> = ({
               textAnchor="middle"
               fontSize={v.length > 2 ? '11' : '14'}
               fontWeight="bold"
-              fill={hi ? '#ffffff' : '#1e293b'}
+              fill={hi ? '#ffffff' : '#0f172a'}
             >
               {v}
             </text>

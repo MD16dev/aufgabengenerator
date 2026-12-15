@@ -256,16 +256,55 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
               <div className="text-center py-2 min-w-0"><MathRenderer math={task.mathQuery} block /></div>
             )}
           </div>
+
+          {task.examTable && (
+            <div className="mt-4 overflow-x-auto">
+              {task.examTable.caption && (
+                <p className="text-xs font-medium text-theme-muted mb-2">{task.examTable.caption}</p>
+              )}
+              <table className="w-full border-collapse text-xs sm:text-sm bg-theme-card rounded-xl overflow-hidden border border-theme-border">
+                <thead>
+                  <tr className="bg-theme-bg border-b border-theme-border">
+                    {task.examTable.headers.map((h, i) => (
+                      <th key={i} className="px-2.5 py-2 text-center font-semibold text-theme-primary border-r last:border-r-0 border-theme-border">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {task.examTable.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="border-b last:border-b-0 border-theme-border">
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="p-1 text-center border-r last:border-r-0 border-theme-border text-theme-primary">
+                          {cell.trim() !== '' ? (
+                            <span className="inline-block px-2 py-1 font-medium">{cell}</span>
+                          ) : (
+                            <input
+                              type="text"
+                              aria-label={`${task.examTable!.headers[cIdx]} Zeile ${rIdx + 1}`}
+                              className="w-full min-w-[54px] px-1.5 py-1 text-center text-xs bg-transparent focus:bg-theme-input rounded outline-none text-theme-primary"
+                            />
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {(() => {
             const list = task.taskList && task.taskList.length > 0
               ? task.taskList
               : steps.map((s) => s.instruction);
             if (list.length === 0) return null;
             return (
-              <ol className="mt-3 list-decimal list-inside space-y-1 text-sm text-theme-primary">
+              <ol className="mt-3 list-[lower-alpha] list-inside space-y-1 text-sm text-theme-primary">
                 {list.map((item, i) => (
                   <li key={i}>
-                    <LatexTextRenderer text={item} />
+                    <LatexTextRenderer text={item.replace(/^\d+\.\s+/, '')} />
                   </li>
                 ))}
               </ol>

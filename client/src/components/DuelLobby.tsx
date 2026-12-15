@@ -227,10 +227,10 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-theme-card border border-theme-border text-theme-secondary">
             <span
               className={`w-2 h-2 rounded-full ${
-                connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                connected ? 'bg-emerald-500' : 'bg-rose-500'
               }`}
             />
-            {connected ? 'Live verbunden' : 'Offline'}
+            {connected ? 'Verbunden' : 'Offline'}
           </span>
           {totalWaiting > 0 && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
@@ -305,7 +305,7 @@ export const DuelLobby: React.FC<DuelLobbyProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-theme-muted flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5 text-violet-500" />
-                2. Aufgabentyp ({activeModule.tasks.length})
+                2. Aufgabentyp
               </span>
               {activeModule.tasks.length > 5 && (
                 <div className="relative w-full sm:w-56">

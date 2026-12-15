@@ -118,26 +118,20 @@ export const WikiPage: React.FC<WikiPageProps> = ({
   return (
     <div className="w-full max-w-6xl mx-auto px-4 py-6 animate-fadeIn" id="wiki-page-root">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary flex items-center gap-2.5">
-            <BookMarked className="w-6 h-6 text-violet-600 dark:text-violet-400" />
-            Wissens-Wiki
-          </h2>
-          <p className="text-theme-muted text-sm mt-1">
-            Kompakte Konzepte, Formeln &amp; Rechenbeispiele aus allen Modulen — mit direktem Sprung in die Übung.
-          </p>
-        </div>
-        <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-theme-card border border-theme-border text-theme-muted self-start sm:self-auto">
-          {ALL_WIKI_ARTICLES.length} Artikel · {WIKI_MODULES.length} Module
-        </span>
+      <div className="mb-5">
+        <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary flex items-center gap-2.5">
+          <BookMarked className="w-6 h-6 text-violet-600 dark:text-violet-400" />
+          Wissens-Wiki
+        </h2>
+        <p className="text-theme-muted text-sm mt-1">
+          Kompakte Konzepte, Formeln &amp; Rechenbeispiele aus allen Modulen — mit direktem Sprung in die Übung.
+        </p>
       </div>
 
       {/* Top Module Switcher */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
         {WIKI_MODULES.map((mod) => {
           const isSelected = selectedModule === mod.id && !searchQuery.trim();
-          const count = ALL_WIKI_ARTICLES.filter((a) => a.moduleId === mod.id).length;
           return (
             <button
               key={mod.id}
@@ -149,16 +143,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                   : 'bg-theme-card border-theme-border text-theme-primary hover:border-violet-500/40'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold font-display text-sm">{mod.abbreviation}</span>
-                <span
-                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-theme-bg text-theme-muted'
-                  }`}
-                >
-                  {count}
-                </span>
-              </div>
+              <span className="font-bold font-display text-sm block">{mod.abbreviation}</span>
               <span
                 className={`text-[11px] block truncate mt-0.5 ${
                   isSelected ? 'text-violet-100' : 'text-theme-muted'

@@ -31,7 +31,30 @@ function matchesPrefix(ip: number, net: number, prefix: number): boolean {
  * -------------------------------------------------------------------------- */
 
 export function generateSubnettingLpm(): TaskData {
-  const variant = randInt(0, 1);
+  const variant = randInt(0, 2);
+
+  if (variant === 2) {
+    // Variant 2 (Zusatzaufgaben 5.3): Required hosts -> longest valid CIDR prefix length
+    const hostsNeeded = pick([13, 15, 28, 30, 61, 62, 112, 125, 240, 500]);
+    const hostBits = Math.ceil(Math.log2(hostsNeeded + 2)); // +2 for network & broadcast
+    const prefixLen = 32 - hostBits;
+    const usableHosts = (1 << hostBits) - 2;
+    const mask = prefixMask(prefixLen);
+
+    return {
+      type: 'datkom_l3_subnetting',
+      examTitle: 'Internet Protocol (IP) – Subnetzgröße (VLSM)',
+      mathQuery: `\\text{Benötigte Host-Adressen: } ${hostsNeeded}`,
+      answer: String(prefixLen),
+      prompt: `Ein IPv4-Subnetz muss mindestens **${hostsNeeded} Rechner** adressieren können (abzüglich Netz- und Broadcast-Adresse). Bestimmen Sie die größtmögliche Präfixlänge $p$ (also das kleinstmögliche Subnetz der Form $/p$).`,
+      inputHint: 'Präfixlänge als ganze Zahl ohne Schrägstrich (z.B. 26).',
+      explanation: [
+        `Für ${hostsNeeded} nutzbare Host-Adressen werden mindestens $h$ Host-Bits benötigt mit $2^h - 2 \\ge ${hostsNeeded}$:`,
+        `$h = \\lceil \\log_2(${hostsNeeded} + 2) \\rceil = ${hostBits}$ Host-Bits ($2^{${hostBits}} - 2 = ${usableHosts}$ nutzbare Adressen).`,
+        `Damit lautet die längste mögliche Präfixlänge: $$p = 32 - ${hostBits} = ${prefixLen} \\quad (\\text{Subnetzmaske: } \\texttt{${intToIp(mask)}}).$$`,
+      ],
+    };
+  }
 
   if (variant === 0) {
     // Longest-Prefix-Match (Übung 7.2)
@@ -84,9 +107,10 @@ export function generateSubnettingLpm(): TaskData {
 
     return {
       type: 'datkom_l3_subnetting',
+      examTitle: 'Internet Protocol (IP) – Longest Prefix Match',
       mathQuery,
       answer: String(winner.iface),
-      prompt: `Ein Router leitet ein Paket mit Ziel-IP $\\texttt{${intToIp(destIp)}}$ nach dem Longest-Prefix-Match-Verfahren weiter. Über welches Interface wird das Paket gesendet?`,
+      prompt: `Ein Router leitet ein Paket mit der Ziel-IP $\\texttt{${intToIp(destIp)}}$ nach dem Longest-Prefix-Match-Verfahren weiter. Über welches Interface wird das Paket gesendet?`,
       inputHint: 'Interface-Nummer als ganze Zahl (z.B. 4).',
       explanation: [
         `Wir prüfen alle Einträge der Routing-Tabelle, die zur Ziel-IP $\\texttt{${intToIp(destIp)}}$ passen:`,
@@ -114,11 +138,12 @@ export function generateSubnettingLpm(): TaskData {
 
   return {
     type: 'datkom_l3_subnetting',
+    examTitle: 'Internet Protocol (IP) – Subnetting',
     mathQuery: `\\texttt{${intToIp(ip)}/${prefix}}`,
     answer,
     prompt: askBroadcast
-      ? `Bestimme die **Broadcast-Adresse** des Subnetzes, in dem die IPv4-Adresse $\\texttt{${intToIp(ip)}/${prefix}}$ liegt.`
-      : `Bestimme die **Netzadresse** des Subnetzes, in dem die IPv4-Adresse $\\texttt{${intToIp(ip)}/${prefix}}$ liegt.`,
+      ? `Bestimmen Sie die **Broadcast-Adresse** des Subnetzes, in dem die IPv4-Adresse $\\texttt{${intToIp(ip)}/${prefix}}$ liegt.`
+      : `Bestimmen Sie die **Netzadresse** des Subnetzes, in dem die IPv4-Adresse $\\texttt{${intToIp(ip)}/${prefix}}$ liegt.`,
     inputHint: 'IPv4-Adresse im Format a.b.c.d (ohne /Präfix).',
     explanation: [
       `Subnetzmaske für $/${prefix}$: $\\texttt{${intToIp(mask)}}$ (${32 - prefix} Host-Bits).`,
@@ -140,6 +165,86 @@ export function generateSubnettingLpm(): TaskData {
 
 export function generateIpFragmentation(): TaskData {
   const headerLen = 20;
+  const variant = randInt(0, 1);
+
+  if (variant === 1) {
+    // Variant 1 (Zusatzaufgaben 6.1): 2-router chain with re-fragmentation!
+    const totalLen = pick([1500, 1800, 2000, 2400]);
+    const mtu1 = pick([900, 1000, 1200]);
+    const mtu2 = pick([500, 576, 620]);
+
+    const payloadTotal = totalLen - headerLen;
+    const maxP1 = Math.floor((mtu1 - headerLen) / 8) * 8;
+    const maxP2 = Math.floor((mtu2 - headerLen) / 8) * 8;
+
+    interface Frag {
+      payload: number;
+      total: number;
+      offset: number;
+      mf: number;
+    }
+
+    const fragmentPacket = (pLen: number, baseOffset: number, origMf: number, maxP: number): Frag[] => {
+      const out: Frag[] = [];
+      let sent = 0;
+      while (sent < pLen) {
+        const rem = pLen - sent;
+        const p = rem > maxP ? maxP : rem;
+        const isLastHere = sent + p >= pLen;
+        out.push({
+          payload: p,
+          total: p + headerLen,
+          offset: baseOffset + sent / 8,
+          mf: isLastHere ? origMf : 1,
+        });
+        sent += p;
+      }
+      return out;
+    };
+
+    const afterR1 = fragmentPacket(payloadTotal, 0, 0, maxP1);
+    const afterR2: Frag[] = [];
+    for (const f of afterR1) {
+      afterR2.push(...fragmentPacket(f.payload, f.offset, f.mf, maxP2));
+    }
+
+    const fragTableR2 = afterR2
+      .map((f, i) => `${i + 1} & ${f.total} & ${f.payload} & ${f.mf} & ${f.offset}`)
+      .join(' \\\\ ');
+
+    return {
+      type: 'datkom_l3_fragmentation',
+      examTitle: 'IP-Fragmentierung (2 Router)',
+      mathQuery: `\\text{Gesamtlänge} = ${totalLen}\\,\\text{Byte}, \\quad \\text{Header} = 20\\,\\text{Byte}, \\quad \\text{MTU}_1 = ${mtu1}\\,\\text{B}, \\quad \\text{MTU}_2 = ${mtu2}\\,\\text{B}`,
+      answer: String(afterR2.length),
+      graph: {
+        directed: true,
+        nodeShape: 'box',
+        vertices: ['Sender', 'Router 1', 'Router 2', 'Empfänger'],
+        layout: [
+          { vertex: 'Sender', x: 0.08, y: 0.5 },
+          { vertex: 'Router 1', x: 0.36, y: 0.5 },
+          { vertex: 'Router 2', x: 0.64, y: 0.5 },
+          { vertex: 'Empfänger', x: 0.92, y: 0.5 },
+        ],
+        edges: [
+          { from: 'Sender', to: 'Router 1', label: `${totalLen} Byte` },
+          { from: 'Router 1', to: 'Router 2', label: `MTU ${mtu1}` },
+          { from: 'Router 2', to: 'Empfänger', label: `MTU ${mtu2}` },
+        ],
+      },
+      prompt: `Ein Sender schickt ein unfragmentiertes IPv4-Paket mit einer Gesamtlänge von ${totalLen} Byte (20 Byte Header ohne Optionen) über Router 1 ($\\text{MTU} = ${mtu1}\\,\\text{Byte}$) und Router 2 ($\\text{MTU} = ${mtu2}\\,\\text{Byte}$) zum Empfänger. Wie viele IPv4-Fragmente treffen insgesamt beim Empfänger ein?`,
+      inputHint: 'Gesamtanzahl der Fragmente als ganze Zahl (z.B. 4).',
+      explanation: [
+        `Original-Nutzdaten: $${totalLen} - 20 = ${payloadTotal}\\,\\text{Byte}$.`,
+        `An Router 1 ($\\text{MTU}_1 = ${mtu1}$): max. Payload pro Fragment $= \\lfloor (${mtu1} - 20)/8 \\rfloor \\cdot 8 = ${maxP1}\\,\\text{Byte}$ $\\Rightarrow$ $${afterR1.length}$ Fragmente (Payloads: ${afterR1.map((f) => `${f.payload}\\,\\text{B}`).join(', ')}).`,
+        `An Router 2 ($\\text{MTU}_2 = ${mtu2}$): max. Payload pro Fragment $= \\lfloor (${mtu2} - 20)/8 \\rfloor \\cdot 8 = ${maxP2}\\,\\text{Byte}$. Jedes ankommende Fragment wird bei Bedarf weiter fragmentiert:`,
+        `$$\\begin{array}{c|c|c|c|c} \\text{Frag.} & \\text{Total Len} & \\text{Payload} & \\text{MF} & \\text{Offset (8B)} \\\\ \\hline ${fragTableR2} \\end{array}$$`,
+        `Insgesamt treffen **$${afterR2.length}$ Fragmente** beim Empfänger ein.`,
+      ],
+    };
+  }
+
   const totalLen = pick([1500, 2000, 2400, 3000, 3500, 4000]);
   const mtu = pick([500, 560, 640, 700, 800, 1000, 1200]);
 
@@ -173,11 +278,26 @@ export function generateIpFragmentation(): TaskData {
 
   return {
     type: 'datkom_l3_fragmentation',
+    examTitle: 'IP-Fragmentierung',
     mathQuery: `\\text{Total Length} = ${totalLen}\\,\\text{Byte}, \\quad \\text{IP-Header} = 20\\,\\text{Byte}, \\quad \\text{MTU} = ${mtu}\\,\\text{Byte}`,
     answer: askOffset ? String(last.offset) : String(last.total),
+    graph: {
+      directed: true,
+      nodeShape: 'box',
+      vertices: ['Sender', 'Router 1', 'Empfänger'],
+      layout: [
+        { vertex: 'Sender', x: 0.12, y: 0.5 },
+        { vertex: 'Router 1', x: 0.50, y: 0.5 },
+        { vertex: 'Empfänger', x: 0.88, y: 0.5 },
+      ],
+      edges: [
+        { from: 'Sender', to: 'Router 1', label: `${totalLen} Byte` },
+        { from: 'Router 1', to: 'Empfänger', label: `MTU ${mtu}` },
+      ],
+    },
     prompt: askOffset
-      ? `Ein bisher unfragmentiertes IPv4-Paket (Gesamtlänge ${totalLen} Byte, 20 Byte Header ohne Optionen) wird über eine Leitung mit $\\text{MTU} = ${mtu}\\,\\text{Byte}$ fragmentiert. Gib das **Fragment Offset** (in 8-Byte-Einheiten) des **letzten** Fragments an.`
-      : `Ein bisher unfragmentiertes IPv4-Paket (Gesamtlänge ${totalLen} Byte, 20 Byte Header ohne Optionen) wird über eine Leitung mit $\\text{MTU} = ${mtu}\\,\\text{Byte}$ fragmentiert. Gib die **Total Length** (inkl. 20 Byte Header, in Byte) des **letzten** Fragments an.`,
+      ? `Ein Sender verschickt ein unfragmentiertes IPv4-Paket mit einer Gesamtlänge von ${totalLen} Byte (20 Byte Header ohne Optionen). Router 1 muss das Paket über ein Netzwerk mit $\\text{MTU} = ${mtu}\\,\\text{Byte}$ an den Empfänger weiterleiten. Geben Sie das **Fragment Offset** (in 8-Byte-Einheiten) des **letzten** Fragments an.`
+      : `Ein Sender verschickt ein unfragmentiertes IPv4-Paket mit einer Gesamtlänge von ${totalLen} Byte (20 Byte Header ohne Optionen). Router 1 muss das Paket über ein Netzwerk mit $\\text{MTU} = ${mtu}\\,\\text{Byte}$ an den Empfänger weiterleiten. Geben Sie die **Total Length** (inkl. 20 Byte Header, in Byte) des **letzten** Fragments an.`,
     inputHint: 'Ganze Zahl ohne Einheit (z.B. 154).',
     explanation: [
       `Nutzdatenlänge des Originalpakets: $${totalLen} - 20 = ${payloadTotal}\\,\\text{Byte}$.`,
@@ -356,9 +476,10 @@ export function generateDistanceVector(): TaskData {
 
   return {
     type: 'datkom_l3_distance_vector',
+    examTitle: 'Distance-Vector-Routing (Bellman-Ford)',
     mathQuery: dvLines,
     answer: String(best.cost),
-    prompt: `Router $X$ verwendet Distance-Vector-Routing (Bellman-Ford) und empfängt von seinen direkten Nachbarn $A, B, C$ die angegebenen Abstandsvektoren. Berechne die minimalen Gesamtkosten, die Router $X$ für das Ziel $${queryTarget}$ in seine Routing-Tabelle einträgt.`,
+    prompt: `Router $X$ verwendet Distance-Vector-Routing (Bellman-Ford) und empfängt von seinen direkten Nachbarn $A, B, C$ die angegebenen Abstandsvektoren. Berechnen Sie die minimalen Gesamtkosten, die Router $X$ für das Ziel $${queryTarget}$ in seine Routing-Tabelle einträgt.`,
     inputHint: 'Minimale Pfadkosten als ganze Zahl (z.B. 9).',
     explanation: [
       `Nach der Bellman-Ford-Gleichung gilt $D_X(${queryTarget}) = \\min_{v \\in \\{A,B,C\\}} \\{ c(X,v) + D_v(${queryTarget}) \\}$:`,

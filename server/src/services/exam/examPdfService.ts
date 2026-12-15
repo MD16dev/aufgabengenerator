@@ -3,7 +3,52 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import type { TaskData, TreeNodeJSON, GraphJSON, LineCodeJSON } from '../math/types';
+import type {
+  TaskData,
+  TreeNodeJSON,
+  GraphJSON,
+  LineCodeJSON,
+  QamConstellationJSON,
+  ExamTableJSON,
+} from '../math/types';
+
+const TASK_EXAM_TITLES: Record<string, string> = {
+  datkom_l1_nyquist_shannon: 'Signalübertragung: Nyquist und Shannon',
+  datkom_l1_latency_bdp_dbm: 'Latenz, Bandbreiten-Verzögerungsprodukt und Dämpfung',
+  datkom_l1_cdm: 'Code Division Multiplexing (CDM)',
+  datkom_l1_line_codes: 'Leitungscodes',
+  datkom_l1_qam: '8-QAM',
+  datkom_l2_bit_stuffing: 'Bit-Stuffing (HDLC)',
+  datkom_l2_char_stuffing: 'Character-Stuffing',
+  datkom_l2_crc: 'CRC (Cyclic Redundancy Check)',
+  datkom_l2_hamming: 'Hamming-Code',
+  datkom_l2_cross_parity: '2D-Kreuzparität',
+  datkom_l2_fec_codebook: 'Fehlerkorrigierende Codes',
+  datkom_l2_per_parity: 'Paketfehlerrate und Parität',
+  datkom_l2_arq_efficiency: 'Flusskontrolle: Übertragungszeit und Auslastung',
+  datkom_l2_saw_ber: 'Stop-and-Wait bei Bitfehlern',
+  datkom_l2_aloha_csma: 'Medienzugriff (ALOHA / CSMA)',
+  datkom_l2_collision_window: 'CSMA/CD Kollisionsfenster',
+  datkom_l2_stp: 'Spanning Tree Protocol (STP)',
+  datkom_l3_subnetting: 'Internet Protocol (IP)',
+  datkom_l3_nat_table: 'Network Address Translation (NAT)',
+  datkom_l3_fragmentation: 'IP-Fragmentierung',
+  datkom_l3_ip_header_ipv6: 'IPv4-Header und IPv6-Adressierung',
+  datkom_l3_pmtud: 'Path MTU Discovery (PMTUD)',
+  datkom_l3_distance_vector: 'Distance-Vector-Routing (Bellman-Ford)',
+  datkom_l3_dv_table: 'Distance-Vector-Routing',
+  datkom_l3_dijkstra_routing: 'Dijkstra-Algorithmus',
+  datkom_l3_arp_traceroute: 'ARP und Traceroute',
+  datkom_l4_tcp_seq_ack: 'TCP Sequenz- und Quittungsnummern',
+  datkom_l4_tcp_flow_control: 'TCP Flusskontrolle',
+  datkom_l4_checksum: 'Internet-Prüfsumme',
+};
+
+function stripStepPrefix(instruction: string): string {
+  return instruction
+    .replace(/^Schritt\s+\d+\s*(\([^)]*\))?\s*:\s*/i, (_, paren) => (paren ? `${paren} ` : ''))
+    .trim();
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -211,11 +256,32 @@ function escapeLatexText(text: string): string {
 
 const DISPLAY_MATH_ENV_RE = /^\\begin\{(gather|align|equation|multline|flalign|alignat)\*?\}/;
 
+/**
+ * Returns true if `tex` contains a `\\` line break outside of any `\begin{...}...\end{...}`
+ * environment. KaTeX allows top-level `\\` in display math, whereas LaTeX's `\[ ... \]`
+ * silently ignores it unless wrapped in `gathered`.
+ */
+function hasTopLevelLineBreak(tex: string): boolean {
+  let depth = 0;
+  const tokenRe = /\\begin\{[^}]+\}|\\end\{[^}]+\}|\\\\/g;
+  let m: RegExpExecArray | null;
+  while ((m = tokenRe.exec(tex)) !== null) {
+    const tok = m[0];
+    if (tok.startsWith('\\begin{')) depth++;
+    else if (tok.startsWith('\\end{')) depth = Math.max(0, depth - 1);
+    else if (tok === '\\\\' && depth === 0) return true;
+  }
+  return false;
+}
+
 function formatMathQuery(mathQuery: string): string {
   const cleaned = replaceUnicodeForMath(sanitizeLatexFragment(mathQuery.trim()));
   if (!cleaned) return '';
   if (cleaned.startsWith('\\[') || cleaned.startsWith('$$') || DISPLAY_MATH_ENV_RE.test(cleaned)) {
     return cleaned;
+  }
+  if (hasTopLevelLineBreak(cleaned)) {
+    return `\\[\n\\begin{gathered}\n${cleaned}\n\\end{gathered}\n\\]`;
   }
   return `\\[\n${cleaned}\n\\]`;
 }
@@ -357,11 +423,16 @@ function formatMatrixLatex(mat: number[][]): string {
   return `$\\begin{pmatrix}${rows}\\end{pmatrix}$`;
 }
 
-function formatLineCodeTikz(lc: LineCodeJSON, showSignal: boolean, showBits: boolean): string {
-  const { encoding, bits, initialLevel, levels, bipolar = false } = lc;
+function formatLineCodeTikz(
+  lc: LineCodeJSON,
+  showSignal: boolean,
+  showBits: boolean,
+  hideEncodingTitle = false,
+): string {
+  const { encoding, bits, initialLevel, levels, bipolar = false, hasInitialLevel = true } = lc;
   const nBits = bits.length;
   const bitW = 1.2; // cm per bit
-  const initW = 0.7; // cm for initial level segment before bit 0
+  const initW = hasInitialLevel ? 0.7 : 0; // cm for initial level segment before bit 0
   const totalW = initW + nBits * bitW;
 
   const yHigh = 1.6;
@@ -377,11 +448,11 @@ function formatLineCodeTikz(lc: LineCodeJSON, showSignal: boolean, showBits: boo
     return lvl > 0 ? yHigh : yLow;
   };
 
-  const out: string[] = [
-    '\\begin{center}',
-    `\\textbf{Signalverlauf (${escapeLatexText(encoding)})}\\\\[0.3em]`,
-    '\\begin{tikzpicture}[x=1cm, y=1cm]',
-  ];
+  const out: string[] = ['\\begin{center}'];
+  if (!hideEncodingTitle) {
+    out.push(`\\textbf{Signalverlauf (${escapeLatexText(encoding)})}\\\\[0.3em]`);
+  }
+  out.push('\\begin{tikzpicture}[x=1cm, y=1cm]');
 
   // Horizontal reference lines + y-axis labels
   const ticks = bipolar
@@ -420,11 +491,15 @@ function formatLineCodeTikz(lc: LineCodeJSON, showSignal: boolean, showBits: boo
     }
   }
 
-  // Signal path (initial segment + optional encoded waveform)
+  // Signal path (initial segment when code depends on it + optional encoded waveform)
   const pts: string[] = [];
-  let prevY = levelToY(initialLevel);
-  pts.push(`(0, ${prevY.toFixed(2)})`);
-  pts.push(`(${initW.toFixed(2)}, ${prevY.toFixed(2)})`);
+  let prevY = hasInitialLevel ? levelToY(initialLevel) : levels.length > 0 ? levelToY(levels[0]) : 0;
+  if (hasInitialLevel) {
+    pts.push(`(0, ${prevY.toFixed(2)})`);
+    pts.push(`(${initW.toFixed(2)}, ${prevY.toFixed(2)})`);
+  } else if (showSignal && levels.length > 0) {
+    pts.push(`(${initW.toFixed(2)}, ${prevY.toFixed(2)})`);
+  }
 
   if (showSignal) {
     const halfW = bitW / 2;
@@ -439,16 +514,74 @@ function formatLineCodeTikz(lc: LineCodeJSON, showSignal: boolean, showBits: boo
       prevY = y;
     }
   }
-  out.push(`  \\draw[ultra thick, blue!70!black] ${pts.join(' -- ')};`);
+  if (pts.length > 0) {
+    out.push(`  \\draw[ultra thick, blue!70!black] ${pts.join(' -- ')};`);
+  }
 
   out.push('\\end{tikzpicture}');
   out.push('\\end{center}');
   return out.join('\n');
 }
 
+function formatQamConstellationTikz(qam: QamConstellationJSON): string {
+  const rInner = 1.15;
+  const rOuter = 2.3;
+  const out: string[] = [
+    '\\begin{center}',
+    '\\begin{tikzpicture}[scale=0.95]',
+    `  \\draw[gray!65, dashed] (0,0) circle (${rInner}cm);`,
+    `  \\draw[gray!65, dashed] (0,0) circle (${rOuter}cm);`,
+    `  \\draw[thick] (-${(rOuter + 0.65).toFixed(2)}, 0) -- (${(rOuter + 0.65).toFixed(2)}, 0) node[right, font=\\small\\bfseries] {I};`,
+    `  \\draw[thick] (0, -${(rOuter + 0.55).toFixed(2)}) -- (0, ${(rOuter + 0.55).toFixed(2)}) node[above, font=\\small\\bfseries] {Q};`,
+  ];
+
+  for (const pt of qam.points) {
+    const rad = (pt.phaseDeg * Math.PI) / 180;
+    const r = pt.amp <= qam.innerAmp ? rInner : rOuter;
+    const x = r * Math.cos(rad);
+    const y = r * Math.sin(rad);
+    const labelPos = pt.phaseDeg === 90 || pt.phaseDeg === 270 ? 'right=3pt' : 'above=3pt';
+    out.push(
+      `  \\fill[black] (${x.toFixed(2)}, ${y.toFixed(2)}) circle (2.2pt) node[${labelPos}, font=\\footnotesize\\ttfamily] {${pt.bits}};`,
+    );
+  }
+
+  out.push('\\end{tikzpicture}');
+  out.push('\\end{center}');
+  return out.join('\n');
+}
+
+function formatExamTableLatex(table: ExamTableJSON): string {
+  const cols = table.headers.length;
+  const colSpec = `|${Array.from({ length: cols }, () => 'c').join('|')}|`;
+  const out: string[] = [];
+  if (table.caption) {
+    out.push(escapeLatexText(htmlToLatex(table.caption)));
+    out.push('');
+  }
+  out.push('\\begin{center}');
+  out.push('{\\renewcommand{\\arraystretch}{1.65}');
+  out.push(`\\begin{tabular}{${colSpec}}`);
+  out.push('\\hline');
+  out.push(
+    table.headers.map((h) => `\\textbf{${escapeLatexText(htmlToLatex(h))}}`).join(' & ') + ' \\\\ \\hline',
+  );
+  for (const row of table.rows) {
+    const cells = row.map((cell) => {
+      if (!cell || cell.trim() === '') return '\\hspace{1.05cm}';
+      return escapeLatexText(htmlToLatex(cell));
+    });
+    out.push(cells.join(' & ') + ' \\\\ \\hline');
+  }
+  out.push('\\end{tabular}}');
+  out.push('\\end{center}');
+  return out.join('\n');
+}
+
 function formatGraphTikz(graph: GraphJSON): string {
-  const w = 11.5; // cm
-  const h = 4.6; // cm
+  const isBox = graph.nodeShape === 'box';
+  const w = isBox ? 13.0 : 12.0; // cm
+  const h = isBox ? 1.4 : 4.6; // cm
   const coords: Record<string, { x: number; y: number }> = {};
 
   if (graph.layout && graph.layout.length === graph.vertices.length) {
@@ -466,11 +599,15 @@ function formatGraphTikz(graph: GraphJSON): string {
     });
   }
 
+  const nodeStyle = isBox
+    ? 'vtx/.style={rectangle, draw=black, thick, fill=white, minimum width=2.1cm, minimum height=0.8cm, inner sep=4pt, font=\\small}'
+    : 'vtx/.style={circle, draw=black, thick, fill=white, minimum size=0.82cm, inner sep=1pt, font=\\small\\bfseries}';
+
   const out: string[] = [
     '\\begin{center}',
     '\\begin{tikzpicture}[',
     '  every node/.style={font=\\small},',
-    '  vtx/.style={circle, draw=black!80, thick, fill=white, minimum size=0.8cm, inner sep=1pt, font=\\small\\bfseries}',
+    `  ${nodeStyle}`,
     ']',
   ];
 
@@ -487,7 +624,9 @@ function formatGraphTikz(graph: GraphJSON): string {
     if (u === undefined || v === undefined) continue;
     const rawLbl = e.label !== undefined ? e.label : e.weight !== undefined ? String(e.weight) : '';
     const lblNode = rawLbl
-      ? ` node[midway, fill=white, inner sep=1.5pt, font=\\scriptsize\\bfseries] {${escapeLatexText(rawLbl)}}`
+      ? isBox
+        ? ` node[midway, above=3pt, font=\\footnotesize] {${escapeLatexText(rawLbl)}}`
+        : ` node[midway, fill=white, inner sep=2pt, font=\\footnotesize] {${escapeLatexText(rawLbl)}}`
       : '';
     out.push(`  \\draw[${arrowStyle}] (v${u}) --${lblNode} (v${v});`);
   }
@@ -508,35 +647,42 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
     '\\usepackage[utf8]{inputenc}',
     '\\usepackage[T1]{fontenc}',
     '\\usepackage[ngerman]{babel}',
+    '\\usepackage{lmodern}',
     '\\usepackage{amsmath,amssymb,amsthm}',
-    '\\usepackage[margin=2.2cm]{geometry}',
+    '\\usepackage[margin=2.2cm, top=2.6cm, bottom=2.4cm]{geometry}',
     '\\usepackage{enumitem}',
     '\\usepackage{fancyhdr}',
+    '\\usepackage{array}',
     '\\usepackage{tikz}',
     '',
+    '\\setlength{\\parindent}{0pt}',
+    '\\setlength{\\parskip}{0.45em}',
     '\\pagestyle{fancy}',
     '\\fancyhf{}',
-    `\\lhead{Probeklausur: ${safeModule}}`,
-    `\\rhead{Dauer: ${durationMin}\\,Min. \\textbar{} ${totalPoints}\\,Punkte}`,
-    '\\cfoot{\\thepage}',
-    '\\setlength{\\headheight}{14pt}',
+    `\\lhead{\\small ${safeModule}\\\\Probeklausur (${dateStr})}`,
+    `\\rhead{\\small Dauer: ${durationMin}\\,Min. \\textbar{} ${totalPoints}\\,Punkte}`,
+    `\\cfoot{\\small ${safeModule} --- Seite \\thepage}`,
+    '\\renewcommand{\\headrulewidth}{0.4pt}',
+    '\\renewcommand{\\footrulewidth}{0.4pt}',
+    '\\setlength{\\headheight}{26pt}',
     '',
     '\\begin{document}',
     '',
     '\\begin{center}',
-    `  {\\LARGE \\textbf{Probeklausur -- ${safeModule}}}\\\\[0.45em]`,
-    `  {\\normalsize Bearbeitungszeit: ${durationMin}\\,Minuten \\quad\\textbar\\quad Gesamtpunktzahl: ${totalPoints}\\,Punkte \\quad\\textbar\\quad Datum: ${dateStr}}`,
+    `  {\\Large \\textbf{${includeSolutions ? 'Probeklausur mit Musterl\\"osungen' : 'Probeklausur'} -- ${safeModule}}}\\\\[0.35em]`,
+    `  {\\small Bearbeitungszeit: ${durationMin}\\,Minuten \\quad\\textbar\\quad Gesamtpunktzahl: ${totalPoints}\\,Punkte}`,
     '\\end{center}',
-    '\\vspace{0.35cm}',
-    '\\hrule',
-    '\\vspace{0.55cm}',
+    '\\vspace{0.3cm}',
     '',
   ];
 
   items.forEach((item, idx) => {
     const task = item.task;
+    const rawTitle = task?.examTitle || TASK_EXAM_TITLES[item.taskTypeId] || item.category;
+    const safeTitle = escapeLatexText(rawTitle);
+
     lines.push(
-      `\\section*{Aufgabe ${idx + 1}: ${escapeLatexText(item.category)} \\hfill \\normalfont\\normalsize(${item.maxPoints}\\,Punkte)}`,
+      `\\vspace{0.2cm}\\noindent{\\large\\textbf{Aufgabe ${idx + 1}\\quad ${safeTitle}}} \\hfill {\\small(${item.maxPoints}\\,Punkte)}\\par\\medskip`,
     );
 
     if (!task) {
@@ -550,17 +696,8 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
       lines.push('');
     }
 
-    if (task.mathQuery && task.mathQuery.trim().length > 0) {
-      lines.push(formatMathQuery(task.mathQuery));
-      lines.push('');
-    }
-
-    if (task.taskList && task.taskList.length > 0) {
-      lines.push('\\begin{itemize}[leftmargin=*]');
-      for (const entry of task.taskList) {
-        lines.push(`  \\item ${escapeLatexText(htmlToLatex(entry))}`);
-      }
-      lines.push('\\end{itemize}');
+    if (task.qamConstellation) {
+      lines.push(formatQamConstellationTikz(task.qamConstellation));
       lines.push('');
     }
 
@@ -569,10 +706,17 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
       lines.push('');
     }
 
+    if (task.mathQuery && task.mathQuery.trim().length > 0) {
+      lines.push(formatMathQuery(task.mathQuery));
+      lines.push('');
+    }
+
     if (task.lineCode) {
       const showSig = Boolean(task.lineCode.showInQuestion);
-      const showBits = !showSig;
-      lines.push(formatLineCodeTikz(task.lineCode, showSig, showBits));
+      const showBits =
+        task.lineCode.showBitsInQuestion !== undefined ? task.lineCode.showBitsInQuestion : !showSig;
+      const hideTitle = task.lineCode.mode === 'identify';
+      lines.push(formatLineCodeTikz(task.lineCode, showSig, showBits, hideTitle));
       lines.push('');
     }
 
@@ -582,8 +726,32 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
       lines.push('');
     }
 
+    if (task.examTable) {
+      lines.push(formatExamTableLatex(task.examTable));
+      lines.push('');
+    }
+
+    // Render multi-part step tasks as real exam subtasks a), b), c) instead of web bullet lists
+    if (task.steps && task.steps.length > 0) {
+      const itemSep = includeSolutions ? '0.25cm' : '0.9cm';
+      lines.push(`\\begin{enumerate}[label=\\textbf{\\alph*)}, leftmargin=*, itemsep=${itemSep}]`);
+      for (const st of task.steps) {
+        lines.push(`  \\item ${escapeLatexText(htmlToLatex(stripStepPrefix(st.instruction)))}`);
+      }
+      lines.push('\\end{enumerate}');
+      lines.push('');
+    } else if (task.taskList && task.taskList.length > 0) {
+      // Only show taskList for non-stepwise tasks (e.g. operation lists for trees)
+      lines.push('\\begin{itemize}[leftmargin=*, itemsep=0.2em]');
+      for (const entry of task.taskList) {
+        lines.push(`  \\item ${escapeLatexText(htmlToLatex(entry))}`);
+      }
+      lines.push('\\end{itemize}');
+      lines.push('');
+    }
+
     if (task.choices && task.choices.length > 0) {
-      lines.push('\\begin{enumerate}[label=\\alph*)]');
+      lines.push('\\begin{enumerate}[label=\\textbf{\\alph*)}, leftmargin=*]');
       for (const c of task.choices) {
         if (c.caption) {
           lines.push(`  \\item ${escapeLatexText(htmlToLatex(c.caption))}`);
@@ -595,50 +763,32 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
       lines.push('');
     }
 
-    lines.push('\\vspace{0.5cm}');
-    lines.push('');
-  });
+    // Inline solution directly underneath each task when includeSolutions is true
+    if (includeSolutions) {
+      lines.push('\\vspace{0.25cm}');
+      lines.push('\\noindent\\rule{\\linewidth}{0.3pt}\\par\\smallskip');
+      lines.push(`{\\bfseries\\color{blue!65!black} L\\"osung zu Aufgabe ${idx + 1}:}\\par\\smallskip`);
 
-  if (includeSolutions) {
-    lines.push('\\newpage');
-    lines.push('\\begin{center}');
-    lines.push(`  {\\LARGE \\textbf{Musterl\\"osungen -- ${safeModule}}}`);
-    lines.push('\\end{center}');
-    lines.push('\\vspace{0.35cm}');
-    lines.push('\\hrule');
-    lines.push('\\vspace{0.5cm}');
-    lines.push('');
-
-    items.forEach((item, idx) => {
-      const task = item.task;
-      if (!task) return;
-
-      lines.push(`\\subsection*{L\\"osung zu Aufgabe ${idx + 1}: ${escapeLatexText(item.category)}}`);
-
-      if (task.answer && task.answer.trim().length > 0) {
+      if (task.answer && task.answer.trim().length > 0 && task.lineCode?.mode !== 'encode') {
         const ans = replaceUnicodeForMath(sanitizeLatexFragment(task.answer.trim()));
-        lines.push(`\\textbf{Endergebnis:} $${ans}$`);
+        const isPlainTextAns = task.lineCode?.mode === 'identify' || /^[A-Za-zÄÖÜäöüß\s.-]+$/.test(task.answer.trim());
+        lines.push(
+          isPlainTextAns
+            ? `\\textbf{Ergebnis:} ${escapeLatexText(task.answer.trim())}`
+            : `\\textbf{Ergebnis:} $${ans}$`,
+        );
         lines.push('');
       }
 
       if (task.lineCode) {
-        lines.push(formatLineCodeTikz(task.lineCode, true, true));
-        lines.push('');
-      }
-
-      if (task.explanation && task.explanation.length > 0) {
-        lines.push('\\begin{enumerate}[leftmargin=*]');
-        for (const step of task.explanation) {
-          lines.push(`  \\item ${escapeLatexText(htmlToLatex(step))}`);
-        }
-        lines.push('\\end{enumerate}');
+        lines.push(formatLineCodeTikz(task.lineCode, true, true, false));
         lines.push('');
       }
 
       if (task.steps && task.steps.length > 0) {
-        lines.push('\\begin{enumerate}[leftmargin=*]');
+        lines.push('\\begin{enumerate}[label=\\textbf{\\alph*)}, leftmargin=*, itemsep=0.25em]');
         for (const st of task.steps) {
-          const instr = escapeLatexText(htmlToLatex(st.instruction));
+          const instr = escapeLatexText(htmlToLatex(stripStepPrefix(st.instruction)));
           const note = st.annotation ? ` \\textit{(${escapeLatexText(htmlToLatex(st.annotation))})}` : '';
           if (st.tree) {
             lines.push(`  \\item ${instr}${note}\n${formatTreeTikz(st.tree)}`);
@@ -647,7 +797,7 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
           } else if (st.matrix) {
             lines.push(`  \\item ${instr} -- ${formatMatrixLatex(st.matrix)}${note}`);
           } else if (st.answer) {
-            lines.push(`  \\item ${instr} -- ${escapeLatexText(htmlToLatex(st.answer))}${note}`);
+            lines.push(`  \\item \\textbf{${escapeLatexText(htmlToLatex(st.answer))}}${note}`);
           } else {
             lines.push(`  \\item ${instr}${note}`);
           }
@@ -655,8 +805,21 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
         lines.push('\\end{enumerate}');
         lines.push('');
       }
-    });
-  }
+
+      if (task.explanation && task.explanation.length > 0) {
+        for (const step of task.explanation) {
+          lines.push(escapeLatexText(htmlToLatex(step)));
+          lines.push('');
+        }
+      }
+
+      lines.push('\\vspace{0.75cm}');
+      lines.push('');
+    } else {
+      lines.push('\\vspace{1.2cm}');
+      lines.push('');
+    }
+  });
 
   lines.push('\\end{document}');
   lines.push('');

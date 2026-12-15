@@ -17,6 +17,9 @@ interface GitHubIssueModalProps {
   onSubmit: (feedbackId: string, title: string, body: string) => Promise<void>;
 }
 
+const MAX_ISSUE_TITLE_LENGTH = 150;
+const MAX_ISSUE_BODY_LENGTH = 2000;
+
 function buildDefaultTitle(category: string, message: string): string {
   const preview = message.substring(0, 50);
   const suffix = message.length > 50 ? '...' : '';
@@ -64,8 +67,16 @@ export const GitHubIssueModal: React.FC<GitHubIssueModalProps> = ({
       setError('Der Titel muss mindestens 3 Zeichen lang sein.');
       return;
     }
+    if (title.trim().length > MAX_ISSUE_TITLE_LENGTH) {
+      setError(`Der Titel darf maximal ${MAX_ISSUE_TITLE_LENGTH} Zeichen lang sein.`);
+      return;
+    }
     if (body.trim().length < 5) {
       setError('Die Beschreibung muss mindestens 5 Zeichen lang sein.');
+      return;
+    }
+    if (body.trim().length > MAX_ISSUE_BODY_LENGTH) {
+      setError(`Die Beschreibung darf maximal ${MAX_ISSUE_BODY_LENGTH} Zeichen lang sein.`);
       return;
     }
 
@@ -122,27 +133,51 @@ export const GitHubIssueModal: React.FC<GitHubIssueModalProps> = ({
           )}
 
           <div>
-            <label htmlFor="issue-title" className="block text-xs font-medium text-theme-secondary mb-1.5">
-              Titel <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label htmlFor="issue-title" className="block text-xs font-medium text-theme-secondary">
+                Titel <span className="text-rose-500">*</span>
+              </label>
+              <span
+                className={`text-[11px] font-medium tabular-nums ${
+                  title.length >= MAX_ISSUE_TITLE_LENGTH ? 'text-rose-500' : 'text-theme-muted'
+                }`}
+              >
+                {title.length} / {MAX_ISSUE_TITLE_LENGTH}
+              </span>
+            </div>
             <input
               id="issue-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
+              maxLength={MAX_ISSUE_TITLE_LENGTH}
               className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-sm focus:border-violet-500 transition-colors"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="issue-body" className="block text-xs font-medium text-theme-secondary mb-1.5">
-              Beschreibung <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label htmlFor="issue-body" className="block text-xs font-medium text-theme-secondary">
+                Beschreibung <span className="text-rose-500">*</span>
+              </label>
+              <span
+                className={`text-[11px] font-medium tabular-nums ${
+                  body.length >= MAX_ISSUE_BODY_LENGTH
+                    ? 'text-rose-500'
+                    : body.length >= MAX_ISSUE_BODY_LENGTH * 0.9
+                      ? 'text-amber-500'
+                      : 'text-theme-muted'
+                }`}
+              >
+                {body.length} / {MAX_ISSUE_BODY_LENGTH}
+              </span>
+            </div>
             <textarea
               id="issue-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              maxLength={MAX_ISSUE_BODY_LENGTH}
               rows={9}
               className="w-full px-3 py-2.5 bg-theme-input border border-theme-border rounded-xl text-theme-primary text-xs font-mono leading-relaxed focus:border-violet-500 transition-colors"
               required
