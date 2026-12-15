@@ -243,12 +243,12 @@ function escapeLatexText(text: string): string {
         return replaceUnicodeForMath(sanitizeLatexFragment(part));
       }
       const escaped = part
-        .replace(/&/g, '\\&')
-        .replace(/%/g, '\\%')
-        .replace(/#/g, '\\#')
-        .replace(/_/g, '\\_')
+        .replace(/(?<!\\)&/g, '\\&')
+        .replace(/(?<!\\)%/g, '\\%')
+        .replace(/(?<!\\)#/g, '\\#')
+        .replace(/(?<!\\)_/g, '\\_')
         .replace(/\^/g, '\\textasciicircum{}')
-        .replace(/\$/g, '\\$');
+        .replace(/(?<!\\)\$/g, '\\$');
       return replaceUnicodeForText(escaped);
     })
     .join('');
@@ -429,7 +429,11 @@ function formatLineCodeTikz(
   showBits: boolean,
   hideEncodingTitle = false,
 ): string {
-  const { encoding, bits, initialLevel, levels, bipolar = false, hasInitialLevel = true } = lc;
+  const { encoding, bits, initialLevel, levels, bipolar = false } = lc;
+  // In 'identify' mode for 2-level codes, always draw a neutral initial-level stub
+  // so the presence/absence of the stub does not spoil stateful vs. stateless codes.
+  const hasInitialLevel =
+    lc.mode === 'identify' && !bipolar ? true : (lc.hasInitialLevel ?? true);
   const nBits = bits.length;
   const bitW = 1.2; // cm per bit
   const initW = hasInitialLevel ? 0.7 : 0; // cm for initial level segment before bit 0
@@ -542,7 +546,7 @@ function formatQamConstellationTikz(qam: QamConstellationJSON): string {
     const y = r * Math.sin(rad);
     const labelPos = pt.phaseDeg === 90 || pt.phaseDeg === 270 ? 'right=3pt' : 'above=3pt';
     out.push(
-      `  \\fill[black] (${x.toFixed(2)}, ${y.toFixed(2)}) circle (2.2pt) node[${labelPos}, font=\\footnotesize\\ttfamily] {${pt.bits}};`,
+      `  \\fill[black] (${x.toFixed(2)}, ${y.toFixed(2)}) circle (2.2pt) node[${labelPos}, fill=white, inner sep=1.2pt, font=\\footnotesize\\ttfamily] {${pt.bits}};`,
     );
   }
 
@@ -653,6 +657,7 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
     '\\usepackage{enumitem}',
     '\\usepackage{fancyhdr}',
     '\\usepackage{array}',
+    '\\usepackage{needspace}',
     '\\usepackage{tikz}',
     '',
     '\\setlength{\\parindent}{0pt}',
@@ -682,7 +687,7 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
     const safeTitle = escapeLatexText(rawTitle);
 
     lines.push(
-      `\\vspace{0.2cm}\\noindent{\\large\\textbf{Aufgabe ${idx + 1}\\quad ${safeTitle}}} \\hfill {\\small(${item.maxPoints}\\,Punkte)}\\par\\medskip`,
+      `\\Needspace{8\\baselineskip}\\vspace{0.2cm}\\noindent{\\large\\textbf{Aufgabe ${idx + 1}\\quad ${safeTitle}}} \\hfill {\\small(${item.maxPoints}\\,Punkte)}\\par\\medskip`,
     );
 
     if (!task) {

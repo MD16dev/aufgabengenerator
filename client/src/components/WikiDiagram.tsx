@@ -13,8 +13,10 @@ interface WikiDiagramProps {
  */
 export const WikiDiagram: React.FC<WikiDiagramProps> = ({ id, caption }) => {
   return (
-    <figure className="my-4 rounded-xl bg-white dark:bg-slate-900/80 border border-theme-border p-4 flex flex-col items-center">
-      <div className="w-full overflow-x-auto flex justify-center">{renderSvg(id)}</div>
+    <figure className="my-4 rounded-xl bg-theme-card border border-theme-border p-3.5 flex flex-col items-center">
+      <div className="w-full overflow-x-auto flex justify-center rounded-lg bg-slate-50 p-3 border border-slate-200/80">
+        {renderSvg(id)}
+      </div>
       {caption && (
         <figcaption className="mt-2.5 text-[11px] text-theme-muted text-center max-w-xl">
           {caption}

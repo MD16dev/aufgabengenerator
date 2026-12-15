@@ -866,6 +866,7 @@ export interface FlashcardTaskData extends TaskData {
   flashcard: DatkomFlashcard;
   availableLayers: typeof DATKOM_LAYERS;
   deckSize: number;
+  deck?: DatkomFlashcard[];
 }
 
 export function generateDatkomFlashcard(query?: Record<string, unknown>): FlashcardTaskData {
@@ -883,15 +884,17 @@ export function generateDatkomFlashcard(query?: Record<string, unknown>): Flashc
   const excludeId = typeof query?.exclude === 'string' ? query.exclude : null;
   const filtered = excludeId && pool.length > 1 ? pool.filter((c) => c.id !== excludeId) : pool;
   const card = filtered[Math.floor(Math.random() * filtered.length)];
+  const includeDeck = query?.deck === '1';
 
   return {
     type: 'datkom_flashcards',
     mathQuery: '',
-    answer: '',
+    answer: card.answer,
     prompt: card.question,
     explanation: [card.answer],
     flashcard: card,
     availableLayers: DATKOM_LAYERS,
     deckSize: pool.length,
+    ...(includeDeck ? { deck: pool } : {}),
   };
 }

@@ -44,19 +44,25 @@ export function generateNatTable(): TaskData {
     `\\text{Pro.} & \\text{IP lokal} & \\text{Port lok.} & \\text{IP global} & \\text{Port glob.} & \\text{IP Ziel} & \\text{Port Ziel} \\\\ \\hline ` +
     `${tableRows} \\end{array}`;
 
-  // Pick a colliding port from the table + a non-colliding port, plus a reverse-lookup incoming packet
+  // Randomize Step 1 (50% collision -> Nein, 50% free port -> Ja) so it cannot be memorized!
+  const step1Collides = randInt(0, 1) === 0;
   const collidingEntry = entries[randInt(0, 1)];
+  const step1Port = step1Collides ? collidingEntry.localPort : randInt(6400, 6900);
+  const step1DstIp = collidingEntry.dstIp;
   const newLocalIp1 = `172.16.1.${randInt(60, 90)}`;
   const newLocalIp2 = `172.16.1.${randInt(100, 140)}`;
   const freePort = randInt(7000, 9500);
   const reverseEntry = entries[randInt(2, 3)];
+  const resolvedGlobalPort1 = step1Collides ? collidingEntry.localPort + 1 : step1Port;
 
   const steps: TaskStep[] = [
     {
-      instruction: `Schritt 1: Rechner ${newLocalIp1} öffnet TCP von Port ${collidingEntry.localPort} an ${collidingEntry.dstIp}:80. Darf der NAT-Router Port ${collidingEntry.localPort} als globalen Port wiederverwenden? (Ja / Nein)`,
+      instruction: `Schritt 1: Rechner ${newLocalIp1} öffnet TCP von Port ${step1Port} an ${step1DstIp}:80. Darf der NAT-Router Port ${step1Port} als globalen Port verwenden? (Ja / Nein)`,
       kind: 'text',
-      answer: 'Nein',
-      annotation: `Nein — globaler Port ${collidingEntry.localPort} ist bereits für ${collidingEntry.localIp}:${collidingEntry.localPort} vergeben; der NAT-Router muss einen freien globalen Port wählen.`,
+      answer: step1Collides ? 'Nein' : 'Ja',
+      annotation: step1Collides
+        ? `Nein — globaler Port ${step1Port} ist bereits für ${collidingEntry.localIp}:${collidingEntry.localPort} vergeben; der NAT-Router muss einen freien globalen Port (z. B. ${resolvedGlobalPort1}) wählen.`
+        : `Ja — globaler Port ${step1Port} ist in der aktuellen Tabelle noch frei und kann direkt übernommen werden.`,
     },
     {
       instruction: `Schritt 2: Rechner ${newLocalIp2} öffnet TCP von Port ${freePort} an 137.226.78.236:80. Welcher globale Port kann (ohne Kollision) direkt verwendet werden?`,
@@ -71,6 +77,11 @@ export function generateNatTable(): TaskData {
       annotation: `Rückübersetzung über (${globalIp}, ${reverseEntry.globalPort}) → ${reverseEntry.localIp}:${reverseEntry.localPort}.`,
     },
   ];
+
+  const natSolutionRows = [
+    `\\text{TCP} & \\texttt{${newLocalIp1}} & ${step1Port} & \\texttt{${globalIp}} & ${resolvedGlobalPort1}${step1Collides ? '^\\ast' : ''} & \\texttt{${step1DstIp}} & 80`,
+    `\\text{TCP} & \\texttt{${newLocalIp2}} & ${freePort} & \\texttt{${globalIp}} & ${freePort} & \\texttt{137.226.78.236} & 80`,
+  ].join(' \\\\ ');
 
   return {
     type: 'datkom_l3_nat_table',
@@ -88,15 +99,15 @@ export function generateNatTable(): TaskData {
     },
     prompt: `In einem lokalen Netz werden Adressen aus dem privaten Adressbereich $\\texttt{172.16.1.0/24}$ verwendet. Es wird NAT-Overloading (NAPT) eingesetzt; die globale Adresse des Routers lautet $\\texttt{${globalIp}}$. Bearbeiten Sie die folgenden Teilaufgaben anhand der aktuellen Abbildungstabelle.`,
     taskList: [
-      `1. Port-Kollision für ${newLocalIp1}:${collidingEntry.localPort} prüfen`,
+      `1. Port-Kollision für ${newLocalIp1}:${step1Port} prüfen`,
       `2. Globalen Port für ${newLocalIp2}:${freePort} bestimmen`,
       `3. Rückübersetzung für eingehendes Paket an ${globalIp}:${reverseEntry.globalPort}`,
     ],
     explanation: [
       `Bei NAPT muss jedes Tupel $(\\text{IP global}, \\text{Port global})$ eindeutig einer internen Verbindung zugeordnet sein.`,
-      `Da Port ${collidingEntry.localPort} bereits belegt ist, muss für ${newLocalIp1} ein freier globaler Port (z.B. ${collidingEntry.localPort + 1}) vergeben werden.`,
-      `Port ${freePort} ist frei $\\Rightarrow$ direkter Eintrag mit globalem Port ${freePort}.`,
-      `Das eingehende Paket an $\\texttt{${globalIp}}:${reverseEntry.globalPort}$ wird anhand der Tabelle an $\\texttt{${reverseEntry.localIp}}:${reverseEntry.localPort}$ zugestellt.`,
+      `Ergänzte Zeilen der NAT-Tabelle${step1Collides ? ' ($^\\ast$ beliebiger freier globaler Port)' : ''}:`,
+      `$$\\begin{array}{c|cc|cc|cc} \\text{Prot.} & \\text{IP lokal} & \\text{Port lok.} & \\text{IP global} & \\text{Port glob.} & \\text{IP Ziel} & \\text{Port Ziel} \\\\ \\hline ${natSolutionRows} \\end{array}$$`,
+      `Das eingehende Antwortpaket an $\\texttt{${globalIp}}:${reverseEntry.globalPort}$ wird anhand der Tabelle an $\\texttt{${reverseEntry.localIp}}:${reverseEntry.localPort}$ weitergeleitet.`,
     ],
   };
 }
@@ -175,13 +186,13 @@ export function generatePathMtuDiscovery(): TaskData {
 
   const steps: TaskStep[] = [
     {
-      instruction: 'Schritt 1: Bestimme die minimalen Gesamt-Latenzkosten (in ms) auf dem kürzesten Pfad von A nach D.',
+      instruction: 'Schritt 1: Bestimmen Sie die minimalen Gesamt-Latenzkosten (in ms) auf dem kürzesten Pfad von A nach D.',
       kind: 'text',
       answer: String(best.lat),
       annotation: `Kürzester Pfad: ${best.nodes.join(' → ')} mit Gesamtlatenz ${best.lat} ms.`,
     },
     {
-      instruction: 'Schritt 2: Gib den kürzesten Pfad von A nach D an (Knoten mit Bindestrich, z.B. A-B-C-D).',
+      instruction: 'Schritt 2: Geben Sie den kürzesten Pfad von A nach D an (Knoten mit Bindestrich, z. B. A-B-C-D).',
       kind: 'text',
       answer: best.nodes.join('-'),
       annotation: `Pfad: ${best.nodes.join('-')}.`,
@@ -375,8 +386,9 @@ export function generateDvMultiRoundTable(): TaskData {
     explanation: [
       `Zeile von Router A über die Runden:`,
       `$$\\begin{array}{c|cccccc} \\text{Runde} & A & B & C & D & E & F \\\\ \\hline 0\\,(\\text{Init}) & ${fmtRow(rounds[0], 'A')} \\\\ 1 & ${fmtRow(rounds[1], 'A')} \\\\ 2 & ${fmtRow(rounds[2], 'A')} \\end{array}$$`,
+      `Begründung Runde 1 $\\to$ Runde 2: In Runde 1 erfahren die direkten Nachbarn $B$ und $D$ von ihren Nachbarn ($C$ bzw. $E$) den Pfad zu $F$ ($D_B(F) = ${rounds[1]['B']['F'].cost}$ über ${rounds[1]['B']['F'].hop}$, $D_D(F) = ${rounds[1]['D']['F'].cost}$ über ${rounds[1]['D']['F'].hop}$).`,
+      `In Runde 2 addiert $A$ seine Link-Kosten $c(A,B)$ bzw. $c(A,D)$ und wählt das Minimum: $D_A(F) = ${rounds[2]['A']['F'].cost}$ über Next Hop **${rounds[2]['A']['F'].hop}**.`,
       `Die Tabellen nach Runde 2 sind ${isStableAtR2 ? 'bereits stabil (keine weiteren Änderungen in Runde 3)' : 'noch nicht vollständig konvergiert (Runde 3 verbessert noch mindestens einen Eintrag)'}.`,
-      `Allgemein konvergiert Distance-Vector in einem Netz mit $n = 6$ Knoten garantiert nach spätestens $n - 1 = 5$ Runden (bzw. Durchmesser des Netzes).`,
     ],
   };
 }
@@ -433,7 +445,16 @@ export function generateDijkstraRouting(): TaskData {
 
   const visited = new Set<string>();
   const order: string[] = [];
-  const snapshots: string[] = [];
+  // Store column-by-column snapshots so the solution table has the EXACT same orientation
+  // as the fill-in examTable (rows = Router A..F, columns = Step 0..5, working node bolded).
+  const stepColumns: Record<string, string>[] = [];
+
+  // Step 0: Initial state before relaxing A
+  const col0: Record<string, string> = {};
+  for (const v of vertices) {
+    col0[v] = v === 'A' ? '\\mathbf{0,-}' : '\\infty';
+  }
+  stepColumns.push(col0);
 
   while (visited.size < vertices.length) {
     let u: string | null = null;
@@ -456,11 +477,33 @@ export function generateDijkstraRouting(): TaskData {
       }
     }
 
-    const row = vertices
-      .map((v) => (dist[v] === Infinity ? '\\infty' : `${dist[v]},${prev[v] ?? '-'}`))
-      .join(' & ');
-    snapshots.push(`${u} & ${row}`);
+    if (visited.size < vertices.length) {
+      // Find next working node to bold in this column
+      let nextU: string | null = null;
+      for (const v of vertices) {
+        if (visited.has(v)) continue;
+        if (nextU === null || dist[v] < dist[nextU] || (dist[v] === dist[nextU] && v < nextU)) {
+          nextU = v;
+        }
+      }
+      const col: Record<string, string> = {};
+      for (const v of vertices) {
+        if (visited.has(v)) {
+          col[v] = '\\cdot';
+        } else if (dist[v] === Infinity) {
+          col[v] = '\\infty';
+        } else {
+          const cell = `${dist[v]},\\,${prev[v] ?? '-'}`;
+          col[v] = v === nextU ? `\\mathbf{${cell}}` : cell;
+        }
+      }
+      stepColumns.push(col);
+    }
   }
+
+  const dijkstraRowsLatex = vertices
+    .map((v) => `${v} & ${stepColumns.map((col) => col[v]).join(' & ')}`)
+    .join(' \\\\ ');
 
   // Reconstruct shortest path A -> F and first hop from A
   const pathToF: string[] = [];
@@ -479,13 +522,13 @@ export function generateDijkstraRouting(): TaskData {
       annotation: `Nach A wird ${order[1]} mit Kosten ${dist[order[1]]} fixiert.`,
     },
     {
-      instruction: 'Schritt 2: Bestimme die minimalen Pfadkosten von A nach E.',
+      instruction: 'Schritt 2: Bestimmen Sie die minimalen Pfadkosten von A nach E.',
       kind: 'text',
       answer: String(dist['E']),
       annotation: `d(A, E) = ${dist['E']} (Vorgänger: ${prev['E']}).`,
     },
     {
-      instruction: 'Schritt 3: Bestimme die minimalen Pfadkosten von A nach F.',
+      instruction: 'Schritt 3: Bestimmen Sie die minimalen Pfadkosten von A nach F.',
       kind: 'text',
       answer: String(dist['F']),
       annotation: `d(A, F) = ${dist['F']} über Pfad ${pathToF.join('-')}.`,
@@ -518,8 +561,8 @@ export function generateDijkstraRouting(): TaskData {
       '4. Next Hop von A für Ziel F angeben',
     ],
     explanation: [
-      `Vollständige Dijkstra-Tabelle (Arbeitsknoten, dann $(d, \\text{Vorgänger})$ für $A$–$F$):`,
-      `$$\\begin{array}{c|cccccc} \\text{Knoten} & A & B & C & D & E & F \\\\ \\hline ${snapshots.join(' \\\\ ')} \\end{array}$$`,
+      `Vollständige Dijkstra-Tabelle (Router als Zeilen, Schritte $0$–$5$ als Spalten; **fett** = gewählter Arbeitsknoten):`,
+      `$$\\begin{array}{c|cccccc} \\text{Router} & 0 & 1 & 2 & 3 & 4 & 5 \\\\ \\hline ${dijkstraRowsLatex} \\end{array}$$`,
       `Fixierungsreihenfolge: $${order.join(' \\to ')}$.`,
       `Kürzester Pfad von $A$ nach $F$: **$${pathToF.join(' \\to ')}$** mit Kosten **$${dist['F']}$** (Next Hop für $A$: **${nextHopToF}**).`,
     ],
@@ -562,9 +605,12 @@ export function generateArpTraceroute(): TaskData {
   const variant = randInt(0, 1);
 
   if (variant === 0) {
-    // Traceroute from A to B (Übung 7.6)
+    // Traceroute from A to B (Übung 7.6) — randomize queried TTL (1..probeCount, including destination B!)
     const probeCount = numRouters + 1;
-    const ttlForR2 = 2;
+    const queriedTtl = randInt(1, probeCount);
+    const responder = queriedTtl <= numRouters ? `R${queriedTtl}` : 'B';
+    const isDest = responder === 'B';
+    const expectedIcmp = isDest ? 'Port Unreachable' : 'Time Exceeded';
 
     const steps: TaskStep[] = [
       {
@@ -574,16 +620,20 @@ export function generateArpTraceroute(): TaskData {
         annotation: `TTL = 1..${numRouters} treffen die Router ${routers.join(', ')}; TTL = ${probeCount} erreicht Ziel B → insgesamt ${probeCount} Probes.`,
       },
       {
-        instruction: `Schritt 2: Welcher Knoten antwortet auf die Probe mit TTL = ${ttlForR2}?`,
+        instruction: `Schritt 2: Welcher Knoten antwortet auf die Probe mit TTL = ${queriedTtl}?`,
         kind: 'text',
-        answer: 'R2',
-        annotation: `R1 dekrementiert TTL 2→1 und leitet weiter; R2 dekrementiert TTL 1→0 und sendet ICMP Time Exceeded zurück.`,
+        answer: responder,
+        annotation: isDest
+          ? `Alle ${numRouters} Router leiten das Paket weiter; mit TTL = ${queriedTtl} erreicht die Probe schließlich Ziel B.`
+          : `Nach ${queriedTtl} Hop(s) fällt TTL bei ${responder} auf 0, sodass ${responder} antwortet.`,
       },
       {
-        instruction: `Schritt 3: Welchen ICMP-Nachrichtentyp sendet R1 zurück, wenn TTL auf 0 fällt? (Time Exceeded / Port Unreachable)`,
+        instruction: `Schritt 3: Welchen ICMP-Nachrichtentyp sendet ${responder} bei dieser UDP-Traceroute-Probe zurück? (Time Exceeded / Port Unreachable)`,
         kind: 'text',
-        answer: 'Time Exceeded',
-        annotation: `Router senden bei TTL=0 immer „ICMP Time Exceeded“; erst das Ziel B antwortet mit „ICMP Port Unreachable“ (bei UDP-Traceroute).`,
+        answer: expectedIcmp,
+        annotation: isDest
+          ? `Das Zielsystem B antwortet auf eine UDP-Traceroute-Probe mit „ICMP Port Unreachable“.`
+          : `Router senden bei TTL = 0 immer „ICMP Time Exceeded“ zurück.`,
       },
     ];
 
@@ -597,29 +647,32 @@ export function generateArpTraceroute(): TaskData {
       prompt: `Rechner $A$ führt **traceroute** zum Zielrechner $B$ über die dargestellte Router-Kette aus (1 Probe pro Hop). Analysieren Sie die gesendeten TTL-Werte und ICMP-Antworten.`,
       taskList: [
         '1. Gesamtzahl der benötigten Probes bestimmen',
-        `2. Antwortenden Knoten für TTL = ${ttlForR2} bestimmen`,
-        '3. ICMP-Antworttyp der Router bei TTL = 0 angeben',
+        `2. Antwortenden Knoten für TTL = ${queriedTtl} bestimmen`,
+        `3. ICMP-Antworttyp von ${responder} angeben`,
       ],
       explanation: [
         ...routers.map(
           (r, i) => `Probe mit $\\text{TTL} = ${i + 1}$: erreicht **${r}** ($\\text{TTL} \\to 0$) $\\Rightarrow$ ${r} sendet **ICMP Time Exceeded** an $A$.`,
         ),
-        `Probe mit $\\text{TTL} = ${probeCount}$: erreicht Ziel **B** $\\Rightarrow$ B sendet **ICMP Port Unreachable** (UDP) bzw. Echo Reply an $A$.`,
+        `Probe mit $\\text{TTL} = ${probeCount}$: erreicht Ziel **B** $\\Rightarrow$ B sendet **ICMP Port Unreachable** (UDP) an $A$.`,
       ],
     };
   }
 
-  // Variant 1: ARP over multiple routers with empty ARP caches (Übung 7.5)
+  // Variant 1: ARP over multiple routers with empty ARP caches (Übung 7.5) — randomized questions
   const numLinks = vertices.length - 1;
-  // Each hop needs 1 ARP-Request + 1 ARP-Reply + 1 Data frame = 3 frames per link!
   const totalArpRequests = numLinks;
+  const askMacChanges = randInt(0, 1) === 1;
+  const askHopIdx = randInt(0, 1); // 0 -> A asks for R1, 1 -> R1 asks for R2
+  const arpSender = vertices[askHopIdx];
+  const arpTarget = vertices[askHopIdx + 1];
 
   const steps: TaskStep[] = [
     {
-      instruction: `Schritt 1: Alle ARP-Caches sind leer und A sendet ein IP-Paket an B. Nach welcher IP-Adresse (Knotenname) fragt A in seinem ARP-Request?`,
+      instruction: `Schritt 1: Alle ARP-Caches sind leer und A sendet ein IP-Paket an B. Nach der MAC-Adresse welches Knotens fragt ${arpSender} in seinem ARP-Request?`,
       kind: 'text',
-      answer: 'R1',
-      annotation: `Da B nicht im selben Subnetz wie A liegt, fragt A per ARP nach seinem Default-Gateway R1 (nicht nach B!).`,
+      answer: arpTarget,
+      annotation: `${arpSender} fragt per ARP nach dem nächsten Hop im selben Subnetz: ${arpTarget}.`,
     },
     {
       instruction: `Schritt 2: Wie viele ARP-Requests werden insgesamt im Netzwerk gesendet, bis das IP-Paket bei B ankommt?`,
@@ -628,10 +681,14 @@ export function generateArpTraceroute(): TaskData {
       annotation: `Auf jedem der ${numLinks} Links (${vertices.slice(0, -1).map((v, i) => `${v}→${vertices[i + 1]}`).join(', ')}) ist bei leeren Caches genau ein ARP-Request nötig.`,
     },
     {
-      instruction: `Schritt 3: Ändert sich die Ziel-IP-Adresse im IP-Header beim Weiterleiten durch R1? (Ja / Nein)`,
+      instruction: askMacChanges
+        ? `Schritt 3: Ändert sich die Ziel-MAC-Adresse im Ethernet-Rahmen beim Weiterleiten durch R1? (Ja / Nein)`
+        : `Schritt 3: Ändert sich die Ziel-IP-Adresse im IP-Header beim Weiterleiten durch R1? (Ja / Nein)`,
       kind: 'text',
-      answer: 'Nein',
-      annotation: `Nein! Quell- und Ziel-IP bleiben Ende-zu-Ende (A → B) unverändert; nur die Layer-2-MAC-Adressen wechseln an jedem Hop.`,
+      answer: askMacChanges ? 'Ja' : 'Nein',
+      annotation: askMacChanges
+        ? `Ja! Layer-2-MAC-Adressen wechseln auf jedem Hop (Subnetz); nur die IP-Adressen bleiben Ende-zu-Ende konstant.`
+        : `Nein! Quell- und Ziel-IP bleiben Ende-zu-Ende (A → B) unverändert; nur die Layer-2-MAC-Adressen wechseln an jedem Hop.`,
     },
   ];
 

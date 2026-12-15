@@ -145,7 +145,7 @@ export function generateLatencyBdpDbm(): TaskData {
       type: 'datkom_l1_latency_bdp_dbm',
       mathQuery: `L_{P,\\text{RX}} = ${rxDbm}\\,\\text{dBm}, \\quad A = ${lossDb}\\,\\text{dB}`,
       answer: ans,
-      prompt: `Eine Bodenstation benötigt eine Empfangsleistung von mindestens $L_{P,\\text{RX}} = ${rxDbm}\\,\\text{dBm}$. Auf dem Übertragungsweg tritt eine Dämpfung von $A = ${lossDb}\\,\\text{dB}$ auf. Berechne die mindestens erforderliche Sendeleistung $P_{\\text{TX}}$ in Milliwatt ($\\text{mW}$). (Formel: $L_P = 10\\cdot\\log_{10}(P / 1\\,\\text{mW})\\,\\text{dBm}$.)`,
+      prompt: `Eine Bodenstation benötigt eine Empfangsleistung von mindestens $L_{P,\\text{RX}} = ${rxDbm}\\,\\text{dBm}$. Auf dem Übertragungsweg tritt eine Dämpfung von $A = ${lossDb}\\,\\text{dB}$ auf. Berechnen Sie die mindestens erforderliche Sendeleistung $P_{\\text{TX}}$ in Milliwatt ($\\text{mW}$). (Formel: $L_P = 10\\cdot\\log_{10}(P / 1\\,\\text{mW})\\,\\text{dBm}$.)`,
       inputHint: 'Sendeleistung in mW ohne Einheit (z.B. 100).',
       explanation: [
         `In logarithmischer Darstellung werden Dämpfungen einfach addiert:`,
@@ -219,7 +219,7 @@ export function generateCDM(): TaskData {
       type: 'datkom_l1_cdm',
       mathQuery: `a = ${fmtVec(codeA)},\\; b = ${fmtVec(codeB)} \\\\ \\text{Daten A: } (${bitsA.join(', ')}), \\quad \\text{Daten B: } (${bitsB.join(', ')})`,
       answer: sum.join(','),
-      prompt: `Zwei Stationen nutzen CDM mit den orthogonalen Spreizcodes $a$ und $b$ (Konvention: Bit $0 \\mapsto +c$, Bit $1 \\mapsto -c$). Bestimme die überlagerte Signalfolge (8 Werte), die bei gleichzeitiger Übertragung an der Basisstation ankommt.`,
+      prompt: `Zwei Stationen nutzen CDM mit den orthogonalen Spreizcodes $a$ und $b$ (Konvention: Bit $0 \\mapsto +c$, Bit $1 \\mapsto -c$). Bestimmen Sie die überlagerte Signalfolge (8 Werte), die bei gleichzeitiger Übertragung an der Basisstation ankommt.`,
       inputHint: 'Kommagetrennte Liste der 8 Zahlen (z.B. 0, 2, -2, 0, 2, 0, 0, -2).',
       explanation: [
         `Sendesignal von Station A für $(${bitsA.join(', ')})$: $$s_A = ${fmtVec(sigA)}$$`,
@@ -247,7 +247,7 @@ export function generateCDM(): TaskData {
     type: 'datkom_l1_cdm',
     mathQuery: `a = ${fmtVec(codeA)} \\\\ r = ${fmtVec(fullReceived)}`,
     answer: bitsA.join(''),
-    prompt: `Eine Basisstation empfängt das überlagerte CDM-Signal $r$ (3 Zeitschlitze à 4 Chips, Konvention: Bit $0 \\mapsto +a$, Bit $1 \\mapsto -a$). Dekodiere die 3-Bit-Nachricht der Station mit Spreizcode $a$.`,
+    prompt: `Eine Basisstation empfängt das überlagerte CDM-Signal $r$ (3 Zeitschlitze à 4 Chips, Konvention: Bit $0 \\mapsto +a$, Bit $1 \\mapsto -a$). Dekodieren Sie die 3-Bit-Nachricht der Station mit Spreizcode $a$.`,
     inputHint: '3-Bit-Folge ohne Leerzeichen (z.B. 101).',
     explanation: [
       `Zur Dekodierung bilden wir für jeden 4-Chip-Block $r_k$ das normierte Skalarprodukt $\\frac{1}{4}\\langle r_k, a\\rangle$ (Ergebnis $+1 \\Rightarrow$ Bit $0$, Ergebnis $-1 \\Rightarrow$ Bit $1$):`,
@@ -612,10 +612,12 @@ export function generateLineCodes(
       lineCode: {
         encoding,
         bits,
-        initialLevel: hasInitialLevel ? initialLevel : 0,
+        // Always include a neutral initial level for 2-level codes so the presence/absence
+        // of the stub never spoils stateful vs. stateless codes in 'identify' mode.
+        initialLevel: !bipolar ? initialLevel : 0,
         levels,
         bipolar,
-        hasInitialLevel,
+        hasInitialLevel: !bipolar ? true : hasInitialLevel,
         showInQuestion: true,
         showBitsInQuestion: true,
         mode: 'identify',

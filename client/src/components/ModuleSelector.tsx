@@ -32,6 +32,32 @@ function getTaskCategory(taskId: string): string | null {
   return null;
 }
 
+function getDatkomLayerBadge(taskId: string): { label: string; className: string } | null {
+  if (taskId.startsWith('datkom_l1_')) {
+    return { label: 'L1', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' };
+  }
+  if (taskId.startsWith('datkom_l2_')) {
+    return { label: 'L2', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' };
+  }
+  if (taskId.startsWith('datkom_l3_')) {
+    return { label: 'L3', className: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25' };
+  }
+  if (taskId.startsWith('datkom_l4_')) {
+    return { label: 'L4', className: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25' };
+  }
+  if (taskId === 'datkom_flashcards') {
+    return { label: 'Theorie', className: 'bg-theme-bg text-theme-muted border-theme-border' };
+  }
+  return null;
+}
+
+const SEARCH_PLACEHOLDERS: Record<string, string> = {
+  lin_alg: 'Aufgabentyp suchen (z. B. Determinante, Eigenwert, Matrix, Polynom...)',
+  os: 'Aufgabentyp suchen (z. B. Seitentabelle, Scheduling, Gantt...)',
+  algo_struct: 'Aufgabentyp suchen (z. B. AVL, Dijkstra, Quicksort, Hashing...)',
+  datkom: 'Aufgabentyp suchen (z. B. CRC, Subnetting, TCP, STP, QAM, Dijkstra...)',
+};
+
 interface ModuleSelectorProps {
   activeModule: string;
   onActiveModuleChange: (moduleId: string) => void;
@@ -547,7 +573,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
         {
           id: 'datkom_l1_line_codes',
           name: 'Leitungscodes (SVG-Signalverlauf)',
-          description: 'Dekodiere NRZ-L/M/S, Bi-Phase-L/M/S, DBi-Phase-M/S, RZ, AMI und mod. AMI direkt aus dem Signaldiagramm.',
+          description: 'Dekodieren, interaktiv selbst zeichnen und Code erkennen für alle 11 Leitungscodes (NRZ, Bi-Phase, DBi-Phase, RZ, AMI).',
           isActive: true
         },
         {
@@ -759,7 +785,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       </div>
 
       {/* Module Navigation Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
         {modules.map((mod) => {
           const isSelected = mod.id === activeModule;
           const activeCount = mod.tasks.filter((t) => t.isActive).length;
@@ -832,7 +858,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Aufgabentyp suchen (z. B. Dijkstra, Eigenwert, AVL, Matrix...)"
+                placeholder={SEARCH_PLACEHOLDERS[activeModule] ?? 'Aufgabentyp suchen...'}
                 aria-label="Aufgabentyp suchen"
                 className="w-full pl-9 pr-9 py-2 bg-theme-input border border-theme-border rounded-xl text-xs sm:text-sm text-theme-primary placeholder:text-theme-muted/70 focus:border-violet-500 transition-colors"
               />
@@ -894,11 +920,18 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
                     <h4 className="font-semibold text-sm text-theme-primary group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors leading-snug">
                       <LatexTextRenderer text={task.name} />
                     </h4>
-                    {!task.isActive && (
+                    {!task.isActive ? (
                       <div className="flex items-center gap-1 text-theme-muted text-[11px] font-medium shrink-0">
                         <Lock className="w-3 h-3" aria-hidden="true" /> Bald
                       </div>
-                    )}
+                    ) : selectedCategory === 'Alle' && activeModule === 'datkom' ? (() => {
+                      const badge = getDatkomLayerBadge(task.id);
+                      return badge ? (
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      ) : null;
+                    })() : null}
                   </div>
                   <div className="text-theme-muted text-xs leading-relaxed mb-3">
                     <LatexTextRenderer text={task.description} />

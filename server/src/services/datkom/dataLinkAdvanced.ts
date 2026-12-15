@@ -302,6 +302,7 @@ export function generateCollisionWindow(): TaskData {
       `Signallaufzeit zwischen $S_1$ und $S_2$: $$t_p = \\frac{d}{v} = \\frac{${d}\\,\\text{m}}{3\\cdot 10^8\\,\\text{m/s}} = ${roundTo(tpFullUs, 2)}\\,\\mu\\text{s}.$$`,
       `Bei CSMA/CD hört jede Station vor dem Senden das Medium ab: Beginnt $S_2$ ab $t_0 + t_p$, erkennt $S_2$ das Signal von $S_1$ und wartet. Beginnt $S_2$ vor $t_0 - t_p$, erkennt $S_1$ das Signal von $S_2$ und wartet.`,
       `Nur im Intervall $(t_0 - t_p,\\; t_0 + t_p)$ bemerken beide einander noch nicht $\\Rightarrow$ Kollisionsfenster der Länge: $$2 \\cdot t_p = ${winLenUs}\\,\\mu\\text{s}.$$`,
+      `Hinweis: Datenrate $R$ und Rahmenlänge $L$ gehen hier nicht ein, solange der Rahmen mindestens so lang ist wie die Round-Trip-Time ($t_S \\ge 2 t_p$, hier $t_S = ${tSendUs}\\,\\mu\\text{s}$).`,
     ],
   };
 }

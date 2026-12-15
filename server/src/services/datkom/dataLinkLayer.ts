@@ -255,15 +255,25 @@ export function generateHammingCode(): TaskData {
   const received = validCode.slice();
   received[errPos - 1] ^= 1;
 
-  // Compute syndrome bits p1, p2, p4, p8
+  // Compute syndrome bits p1, p2, p4, p8 with explicit position breakdown
   const syndBits: number[] = [];
+  const syndDetails: string[] = [];
   for (let k = 0; k < 4; k++) {
     const pPos = 1 << k;
     let parity = 0;
+    const coveredPos: number[] = [];
+    const coveredVals: number[] = [];
     for (let pos = 1; pos <= 12; pos++) {
-      if ((pos & pPos) !== 0) parity ^= received[pos - 1];
+      if ((pos & pPos) !== 0) {
+        parity ^= received[pos - 1];
+        coveredPos.push(pos);
+        coveredVals.push(received[pos - 1]);
+      }
     }
     syndBits.push(parity);
+    syndDetails.push(
+      `$p_${pPos}$ (Pos. ${coveredPos.join(', ')}): $${coveredVals.join(' \\oplus ')} = ${parity}$`,
+    );
   }
   const failedChecks = [1, 2, 4, 8].filter((_, k) => syndBits[k] === 1);
   const recGrouped = `${received.slice(0, 4).join('')}\\,${received.slice(4, 8).join('')}\\,${received.slice(8, 12).join('')}`;
@@ -279,7 +289,8 @@ export function generateHammingCode(): TaskData {
       prompt: `Sie empfangen die 12-Bit-Hamming-Sequenz (Positionen von links nach rechts ab 1 nummeriert, Prüfbits an $1, 2, 4, 8$, gerade Parität) mit genau einem Bitfehler. Korrigieren Sie das Codewort und geben Sie die ursprüngliche **8-Bit-Nutzdatenfolge** an.`,
       inputHint: '8-Bit-Nutzdatenfolge ohne Leerzeichen (z.B. 10110010).',
       explanation: [
-        `Prüfung der Paritätsgruppen: $p_1 = ${syndBits[0]},\\; p_2 = ${syndBits[1]},\\; p_4 = ${syndBits[2]},\\; p_8 = ${syndBits[3]}$.`,
+        `Prüfung der Paritätsgruppen (1-basiert, gerade Parität):`,
+        ...syndDetails,
         `Das Syndrom ergibt die Fehlerposition: $${failedChecks.join(' + ')} = ${errPos}$.`,
         `Nach Kippen von Bit ${errPos} lautet das korrigierte Codewort $\\texttt{${validCode.join('')}}$.`,
         `Auslesen der Nutzdatenbits an den Positionen $3, 5, 6, 7, 9, 10, 11, 12$: $$\\texttt{${dataStr}}$$`,
@@ -296,7 +307,7 @@ export function generateHammingCode(): TaskData {
     inputHint: 'Ganze Zahl zwischen 1 und 12 (z.B. 5).',
     explanation: [
       `Prüfung der Paritätsgruppen (1-basiert, gerade Parität):`,
-      `Prüfbit $p_1$ (ungerade Pos.): Parität $= ${syndBits[0]}$; $p_2$: $= ${syndBits[1]}$; $p_4$: $= ${syndBits[2]}$; $p_8$: $= ${syndBits[3]}$.`,
+      ...syndDetails,
       `Fehlgeschlagene Prüfbit-Positionen: $\\{${failedChecks.join(', ')}\\}$.`,
       `Die Summe (Syndrom) liefert direkt die Fehlerposition: $$${failedChecks.join(' + ')} = ${errPos}.$$`,
       `Korrigierte Nutzdaten (Positionen $3, 5, 6, 7, 9, 10, 11, 12$): $\\texttt{${data.join('')}}$.`,

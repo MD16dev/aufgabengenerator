@@ -8,7 +8,8 @@ interface QamConstellationRendererProps {
 /**
  * Renders an 8-QAM constellation circle diagram matching Prof. Wehrle's DatKom
  * exercise sheets (Zusatzaufgaben.pdf, Aufgabe 2.3): inner & outer dashed amplitude
- * circles, I/Q axes, and clearly labeled bit-triplet points.
+ * circles, I/Q axes, and clearly labeled bit-triplet points using theme CSS variables
+ * so contrast stays sharp across Dark, Light, Plants, Coffee, and Ocean themes.
  */
 export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> = ({
   constellation,
@@ -34,7 +35,8 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           cy={cy}
           r={rInner}
           fill="none"
-          stroke="#94a3b8"
+          stroke="var(--text-muted)"
+          strokeOpacity="0.55"
           strokeWidth="1.2"
           strokeDasharray="4 4"
         />
@@ -43,7 +45,8 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           cy={cy}
           r={rOuter}
           fill="none"
-          stroke="#94a3b8"
+          stroke="var(--text-muted)"
+          strokeOpacity="0.55"
           strokeWidth="1.2"
           strokeDasharray="4 4"
         />
@@ -54,7 +57,7 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           y1={cy}
           x2={cx + rOuter + 28}
           y2={cy}
-          stroke="#334155"
+          stroke="var(--text-secondary)"
           strokeWidth="1.6"
         />
         <line
@@ -62,7 +65,7 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           y1={cy + rOuter + 24}
           x2={cx}
           y2={cy - rOuter - 24}
-          stroke="#334155"
+          stroke="var(--text-secondary)"
           strokeWidth="1.6"
         />
 
@@ -72,7 +75,7 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           y={cy + 4}
           fontSize="13"
           fontWeight="700"
-          fill="#1e293b"
+          fill="var(--text-primary)"
         >
           I
         </text>
@@ -81,7 +84,7 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           y={cy - rOuter - 16}
           fontSize="13"
           fontWeight="700"
-          fill="#1e293b"
+          fill="var(--text-primary)"
         >
           Q
         </text>
@@ -93,7 +96,6 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           const px = cx + r * Math.cos(rad);
           const py = cy - r * Math.sin(rad);
 
-          // Smart label placement matching Zusatzaufgaben.pdf Aufgabe 2.3
           let lx = px;
           let ly = py - 11;
           let anchor: 'start' | 'middle' | 'end' = 'middle';
@@ -108,10 +110,10 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
               <circle
                 cx={px}
                 cy={py}
-                r="4.5"
-                fill="#1e293b"
-                stroke="#ffffff"
-                strokeWidth="1.5"
+                r="4.8"
+                fill="var(--brand-accent)"
+                stroke="var(--card-bg)"
+                strokeWidth="1.8"
               />
               <text
                 x={lx}
@@ -120,7 +122,11 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
                 fontSize="11.5"
                 fontWeight="700"
                 fontFamily="monospace"
-                fill="#1e293b"
+                fill="var(--text-primary)"
+                stroke="var(--card-bg)"
+                strokeWidth="4"
+                strokeLinejoin="round"
+                style={{ paintOrder: 'stroke' }}
               >
                 {pt.bits}
               </text>
@@ -134,7 +140,7 @@ export const QamConstellationRenderer: React.FC<QamConstellationRendererProps> =
           y={270}
           textAnchor="middle"
           fontSize="10.5"
-          fill="#64748b"
+          fill="var(--text-muted)"
         >
           Innenkreis: A = {String(innerAmp).replace('.', ',')} · Außenkreis: A = {String(outerAmp).replace('.', ',')}
         </text>
