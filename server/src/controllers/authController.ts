@@ -137,6 +137,7 @@ export const getMe = async (req: AuthenticatedRequest, res: Response, next: Next
       displayName: user.displayName || user.username,
       profilePic: user.profilePic,
       isAdmin: user.isAdmin,
+      semesterFilter: user.semesterFilter || 'all',
       createdAt: user.createdAt,
       solvedCount: user._count.solvedTasks,
       elo: user.elo,
@@ -161,7 +162,7 @@ export const updateProfile = async (req: AuthenticatedRequest, res: Response, ne
       return res.status(401).json({ error: { message: 'Nicht authentifiziert.' } });
     }
 
-    const { displayName, profilePic, newPassword } = req.body;
+    const { displayName, profilePic, newPassword, semesterFilter } = req.body;
     const updateData: any = {};
 
     if (displayName !== undefined) {
@@ -173,6 +174,13 @@ export const updateProfile = async (req: AuthenticatedRequest, res: Response, ne
 
     if (profilePic !== undefined) {
       updateData.profilePic = profilePic;
+    }
+
+    if (semesterFilter !== undefined) {
+      if (!['all', '2', '3'].includes(semesterFilter)) {
+        return res.status(400).json({ error: { message: 'Ungültiger Semesterfilter.' } });
+      }
+      updateData.semesterFilter = semesterFilter;
     }
 
     if (newPassword !== undefined && newPassword !== '') {
@@ -198,7 +206,8 @@ export const updateProfile = async (req: AuthenticatedRequest, res: Response, ne
         username: updatedUser.username,
         displayName: updatedUser.displayName,
         profilePic: updatedUser.profilePic,
-        isAdmin: updatedUser.isAdmin
+        isAdmin: updatedUser.isAdmin,
+        semesterFilter: updatedUser.semesterFilter || 'all',
       }
     });
   } catch (error) {
@@ -417,6 +426,11 @@ export const getMyStats = async (req: AuthenticatedRequest, res: Response, next:
       .map((c) => ({ ...c, pct: Math.round((c.earned / c.max) * 100) }))
       .sort((a, b) => a.pct - b.pct);
 
+    const taskProgress: Record<string, { solved: number; revealed: number }> = {};
+    for (const [id, entry] of taskStats.entries()) {
+      taskProgress[id] = { solved: entry.solved, revealed: entry.revealed };
+    }
+
     res.json({
       activeModulesCount: moduleSet.size,
       totalAttempts: solvedRows.length,
@@ -424,6 +438,7 @@ export const getMyStats = async (req: AuthenticatedRequest, res: Response, next:
       longestStreak,
       activity,
       weakTasks,
+      taskProgress,
       examHistory,
       categoryBreakdown,
     });

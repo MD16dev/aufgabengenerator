@@ -13,6 +13,7 @@ import { useAuth } from './hooks/useAuth';
 import { useLeaderboard } from './hooks/useLeaderboard';
 import { PomodoroProvider } from './hooks/usePomodoro';
 import { useRoute, type RouteState } from './hooks/useRoute';
+import { API_BASE } from './config';
 
 const LeaderboardPage = lazy(() => import('./components/LeaderboardPage'));
 const ProfilePage = lazy(() => import('./components/ProfilePage'));
@@ -41,7 +42,29 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
   const isOnboardingOpen = route.onboardingOpen;
   const isFeedbackOpen = route.feedbackOpen;
 
-  const { user, loadingUser, checkUserSession, handleLogout, updateProfile } = useAuth();
+  const { user, setUser, loadingUser, checkUserSession, handleLogout, updateProfile } = useAuth();
+  const [semesterFilter, setSemesterFilter] = useState<'all' | '2' | '3'>('all');
+
+  const userSemester = user?.semesterFilter;
+  useEffect(() => {
+    setSemesterFilter(userSemester ?? 'all');
+  }, [userSemester]);
+
+  const handleSemesterFilterChange = (next: 'all' | '2' | '3') => {
+    setSemesterFilter(next);
+    const token = localStorage.getItem('auth_token');
+    if (user && token) {
+      setUser((prev) => (prev ? { ...prev, semesterFilter: next } : prev));
+      fetch(`${API_BASE}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ semesterFilter: next }),
+      }).catch(() => {});
+    }
+  };
   const {
     leaderboard, loadingLeaderboard, leaderboardFilter, setLeaderboardFilter,
     selectedModuleFilter, setSelectedModuleFilter, selectedTaskFilter, setSelectedTaskFilter,
@@ -113,6 +136,17 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
     } else {
       const saved = localStorage.getItem('aufgabengenerator_score');
       setGuestScore(saved ? parseInt(saved, 10) : 0);
+      if (activeTaskId) {
+        try {
+          const raw = localStorage.getItem('aufgabengenerator_task_progress');
+          const progress: Record<string, { solved: number; revealed: number }> = raw ? JSON.parse(raw) : {};
+          const prev = progress[activeTaskId] ?? { solved: 0, revealed: 0 };
+          progress[activeTaskId] = { ...prev, solved: prev.solved + 1 };
+          localStorage.setItem('aufgabengenerator_task_progress', JSON.stringify(progress));
+        } catch {
+          // ignore localStorage errors
+        }
+      }
     }
   };
 
@@ -154,6 +188,8 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
             sideLeaderboard={sideLeaderboard}
             loadingSideLeaderboard={loadingSideLeaderboard}
             onSolved={handleSolved}
+            semesterFilter={semesterFilter}
+            onSemesterFilterChange={handleSemesterFilterChange}
           />
         )}
 

@@ -66,6 +66,15 @@ function parseNumericValue(raw: string): number | null {
   return null;
 }
 
+function parseNumberList(raw: string): number[] | null {
+  const trimmed = raw.trim().replace(/^\((.*)\)$/, '$1').replace(/^\[(.*)\]$/, '$1').trim();
+  if (!trimmed.includes(',')) return null;
+  const parts = trimmed.split(',').map((p) => p.trim());
+  if (parts.some((p) => !/^[+-]?\d+(?:\.\d+)?$/.test(p))) return null;
+  const nums = parts.map(Number);
+  return nums.every((n) => Number.isFinite(n)) ? nums : null;
+}
+
 function isAnswerEquivalent(userInput: string, expectedAnswer: string): boolean {
   const normUser = normalizeInput(userInput);
   const normExpected = normalizeInput(expectedAnswer);
@@ -75,6 +84,12 @@ function isAnswerEquivalent(userInput: string, expectedAnswer: string): boolean 
   const numExpected = parseNumericValue(expectedAnswer);
   if (numUser !== null && numExpected !== null) {
     return Math.abs(numUser - numExpected) < 1e-6;
+  }
+
+  const listUser = parseNumberList(userInput);
+  const listExpected = parseNumberList(expectedAnswer);
+  if (listUser && listExpected && listUser.length === listExpected.length) {
+    return listUser.every((v, i) => Math.abs(v - listExpected[i]) < 1e-6);
   }
   return false;
 }
@@ -94,6 +109,8 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   const [loading, setLoading] = useState<boolean>(!initialTask);
   const [error, setError] = useState<string | null>(null);
   const [userAnswer, setUserAnswer] = useState<string>('');
+  const [intermediateValues, setIntermediateValues] = useState<Record<string, string>>({});
+  const [intermediateChecked, setIntermediateChecked] = useState<boolean>(false);
   const [drawnLevels, setDrawnLevels] = useState<number[]>([]);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'correct' | 'incorrect'>('idle');
@@ -124,6 +141,8 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
       setLoading(true);
       setError(null);
       setUserAnswer('');
+      setIntermediateValues({});
+      setIntermediateChecked(false);
       setSelectedChoice(null);
       setStatus('idle');
       setShowSolution(false);
@@ -153,6 +172,8 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   useEffect(() => {
     if (initialTask) {
       setTask(initialTask);
+      setIntermediateValues({});
+      setIntermediateChecked(false);
       setLoading(false);
     } else {
       fetchTask();
@@ -225,6 +246,10 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
       onAutoGrade?.(correct, isChoiceTask ? (selectedChoice ?? '') : userAnswer);
       setExamSubmitted(true);
       return;
+    }
+
+    if (task.intermediateFields && task.intermediateFields.length > 0) {
+      setIntermediateChecked(true);
     }
 
     if (correct) {
@@ -532,6 +557,71 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {task.intermediateFields && task.intermediateFields.length > 0 && (
+                <div className="p-4 bg-theme-card border border-theme-border rounded-2xl space-y-3" id="task-intermediate-fields">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                      Zwischenlösungen (optional)
+                    </span>
+                    {!examMode && !solutionMode && status !== 'correct' && !isLocked && (
+                      <button
+                        type="button"
+                        onClick={() => setIntermediateChecked(true)}
+                        disabled={!Object.values(intermediateValues).some((v) => v.trim() !== '')}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/25 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        Zwischenschritte prüfen
+                      </button>
+                    )}
+                  </div>
+                  <div className={`grid gap-3 ${task.intermediateFields.length >= 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1'}`}>
+                    {task.intermediateFields.map((field) => {
+                      const val = intermediateValues[field.id] ?? '';
+                      const hasVal = val.trim() !== '';
+                      const canCheck = !examMode && intermediateChecked && hasVal && field.expected !== undefined;
+                      const isFieldCorrect = canCheck ? isAnswerEquivalent(val, field.expected!) : null;
+                      return (
+                        <div key={field.id} className="space-y-1">
+                          <label
+                            htmlFor={`intermediate-${field.id}`}
+                            className="block text-xs font-semibold text-theme-secondary"
+                          >
+                            <LatexTextRenderer text={field.label} />
+                          </label>
+                          <div className="relative">
+                            <input
+                              id={`intermediate-${field.id}`}
+                              type="text"
+                              autoComplete="off"
+                              disabled={status === 'correct' || isLocked}
+                              value={val}
+                              onChange={(e) => {
+                                setIntermediateValues((prev) => ({ ...prev, [field.id]: e.target.value }));
+                                if (intermediateChecked) setIntermediateChecked(false);
+                              }}
+                              placeholder={field.placeholder ?? 'Zwischenergebnis'}
+                              className={`w-full px-3 py-2 pr-8 bg-theme-input border rounded-xl text-sm text-theme-primary placeholder-theme-muted focus:outline-none focus:ring-1 transition-all font-medium disabled:opacity-60 disabled:cursor-not-allowed ${
+                                isFieldCorrect === true
+                                  ? 'border-emerald-500/60 focus:border-emerald-500 focus:ring-emerald-500'
+                                  : isFieldCorrect === false
+                                  ? 'border-rose-500/60 focus:border-rose-500 focus:ring-rose-500'
+                                  : 'border-theme-border focus:border-purple-500 focus:ring-purple-500'
+                              }`}
+                            />
+                            {isFieldCorrect === true && (
+                              <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                            )}
+                            {isFieldCorrect === false && (
+                              <XCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-600 dark:text-rose-400" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row gap-3">
                 {task.choices && task.choices.length > 0 ? null : task.lineCode?.mode === 'encode' ? (
                   <button

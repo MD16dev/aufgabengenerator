@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { RefreshCw, Trophy } from 'lucide-react';
 import { ModuleSelector } from './ModuleSelector';
 import { GenericTaskRunner } from './GenericTaskRunner';
@@ -6,6 +7,7 @@ import { PageTableTaskRunner } from './PageTableTaskRunner';
 import { SchedulingDragDropRunner } from './SchedulingDragDropRunner';
 import { DatkomFlashcardRunner } from './DatkomFlashcardRunner';
 import { LEADERBOARD_MODULE_TASKS } from '../hooks/useLeaderboard';
+import { API_BASE } from '../config';
 import type { LeaderboardItem } from '../types';
 
 // Flat lookup of task id -> human-readable label, derived from the shared
@@ -23,6 +25,8 @@ interface TasksPageProps {
   sideLeaderboard: LeaderboardItem[];
   loadingSideLeaderboard: boolean;
   onSolved: () => void;
+  semesterFilter: 'all' | '2' | '3';
+  onSemesterFilterChange: (sem: 'all' | '2' | '3') => void;
 }
 
 const MODULE_LABELS: Record<string, string> = {
@@ -36,7 +40,49 @@ const MODULE_LABELS: Record<string, string> = {
 export const TasksPage: React.FC<TasksPageProps> = ({
   activeTaskId, activeModuleId, setActiveModuleId, setActiveTaskId,
   user, sideLeaderboard, loadingSideLeaderboard, onSolved,
+  semesterFilter, onSemesterFilterChange,
 }) => {
+  const [taskProgress, setTaskProgress] = useState<Record<string, { solved: number; revealed: number }>>({});
+
+  useEffect(() => {
+    if (activeTaskId !== null) return;
+    let cancelled = false;
+
+    const loadProgress = async () => {
+      const token = localStorage.getItem('auth_token');
+      if (user && token) {
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/stats`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok && !cancelled) {
+            const data = await res.json();
+            if (data?.taskProgress && typeof data.taskProgress === 'object') {
+              setTaskProgress(data.taskProgress);
+            }
+          }
+        } catch {
+          // ignore fetch errors
+        }
+      } else {
+        try {
+          const raw = localStorage.getItem('aufgabengenerator_task_progress');
+          const parsed = raw ? JSON.parse(raw) : {};
+          if (!cancelled && parsed && typeof parsed === 'object') {
+            setTaskProgress(parsed);
+          }
+        } catch {
+          if (!cancelled) setTaskProgress({});
+        }
+      }
+    };
+
+    loadProgress();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeTaskId]);
+
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-stretch animate-fadeIn" id="tasks-split-layout">
       <div className="flex-grow flex items-center justify-center">
@@ -80,6 +126,9 @@ export const TasksPage: React.FC<TasksPageProps> = ({
             activeModule={activeModuleId}
             onActiveModuleChange={setActiveModuleId}
             onSelectTask={(taskId) => setActiveTaskId(taskId)}
+            taskProgress={taskProgress}
+            semesterFilter={semesterFilter}
+            onSemesterFilterChange={onSemesterFilterChange}
           />
         )}
       </div>

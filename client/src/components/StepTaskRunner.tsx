@@ -1,10 +1,108 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MathRenderer, LatexTextRenderer } from './MathRenderer';
 import { TreeRenderer } from './TreeRenderer';
 import { GraphRenderer } from './GraphRenderer';
-import { HelpCircle, RefreshCw, ArrowLeft, ArrowRight, CheckCircle2, Eye } from 'lucide-react';
+import { HelpCircle, RefreshCw, ArrowLeft, ArrowRight, CheckCircle2, XCircle, Eye, Check } from 'lucide-react';
 import { API_BASE } from '../config';
 import type { TaskData } from '../types';
+
+function isInfinityAlias(raw: string): boolean {
+  const s = raw.trim().toLowerCase();
+  return s === '∞' || s === 'inf' || s === 'infinity' || s === 'unendlich';
+}
+
+function parseSimpleNumber(raw: string): number | null {
+  const s = raw.replace(/\s+/g, '').replace(',', '.');
+  const frac = s.match(/^([+-]?\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
+  if (frac) {
+    const num = Number(frac[1]);
+    const den = Number(frac[2]);
+    if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) return num / den;
+    return null;
+  }
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function normalizePair(raw: string): string {
+  const stripped = raw.trim().replace(/^\((.*)\)$/, '$1').trim();
+  const parts = stripped
+    .split(/[\s,;]+/)
+    .map((p) => p.trim().toLowerCase().replace(/[–—]/g, '-'))
+    .filter(Boolean);
+  return parts.join(',');
+}
+
+function isTableCellMatch(rawInput: string, expected: string): boolean {
+  const input = rawInput.trim();
+  if (expected === '*') return input.length > 0;
+  if (input.length === 0) return false;
+
+  if (expected === '∞') {
+    return isInfinityAlias(input);
+  }
+  if (expected === '·' || expected === '–') {
+    const lower = input.toLowerCase();
+    return ['·', '.', '-', '–', '—', 'x', '/', '0', '(a,0)', 'a,0'].includes(lower.replace(/\s+/g, ''));
+  }
+  if (expected.includes(',')) {
+    return normalizePair(input) === normalizePair(expected);
+  }
+  return input.replace(/\s+/g, '').toLowerCase() === expected.replace(/\s+/g, '').toLowerCase();
+}
+
+function isStepAnswerMatch(rawInput: string, expected: string): boolean {
+  const input = rawInput.trim();
+  const exp = expected.trim();
+  if (!input) return false;
+
+  if (exp === '∞' || exp === 'Infinity') {
+    return isInfinityAlias(input);
+  }
+
+  const numIn = parseSimpleNumber(input);
+  const numExp = parseSimpleNumber(exp);
+  if (numIn !== null && numExp !== null) {
+    return Math.abs(numIn - numExp) < 1e-6;
+  }
+
+  const normIn = input.replace(/\s+/g, ' ').toLowerCase();
+  const normExp = exp.replace(/\s+/g, ' ').toLowerCase();
+  if (normIn === normExp) return true;
+  if (normIn.replace(/\s+/g, '') === normExp.replace(/\s+/g, '')) return true;
+
+  // Accept optional "ICMP " prefix (e.g. "ICMP Time Exceeded" vs "Time Exceeded")
+  if (normIn.replace(/^icmp\s+/, '') === normExp) return true;
+
+  // Path notation like "A-B-C-D" vs "A -> B -> C -> D" or "A, B, C, D"
+  if (/^[a-z0-9]+(-[a-z0-9]+)+$/i.test(exp)) {
+    const tokensIn = normIn.split(/[\s,;\-→>]+/).filter(Boolean).join('-');
+    if (tokensIn === normExp) return true;
+  }
+
+  // Undirected edge notation like "ab(2)" vs "ba(2)" or "a-b(2)"
+  const edgeExp = exp.match(/^([a-z0-9])([a-z0-9])\((\d+)\)$/i);
+  if (edgeExp) {
+    const edgeIn = input.replace(/[\s\-(),]+/g, ' ').trim().toLowerCase().split(' ');
+    const compactIn = input.replace(/\s+/g, '').toLowerCase();
+    const u = edgeExp[1].toLowerCase();
+    const v = edgeExp[2].toLowerCase();
+    const w = edgeExp[3];
+    if (
+      compactIn === `${v}${u}(${w})` ||
+      compactIn === `${u}-${v}(${w})` ||
+      compactIn === `${v}-${u}(${w})` ||
+      (edgeIn.length === 3 && ((edgeIn[0] === u && edgeIn[1] === v) || (edgeIn[0] === v && edgeIn[1] === u)) && edgeIn[2] === w)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 interface StepTaskRunnerProps {
   task: TaskData;
@@ -45,7 +143,145 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
   const [solved, setSolved] = useState(false);
   const [feedbackGiven, setFeedbackGiven] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [tableValues, setTableValues] = useState<Record<string, string>>({});
+  const [tableChecked, setTableChecked] = useState(false);
+  const [focusedCell, setFocusedCell] = useState<string | null>(null);
+  const tableInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [stepInputs, setStepInputs] = useState<Record<number, string>>({});
+  const [stepResults, setStepResults] = useState<Record<number, boolean | null>>({});
+  const [autoSolved, setAutoSolved] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState<string | null>(null);
   const steps = task.steps ?? [];
+
+  const hasCheckableTable = Boolean(!examMode && !solutionMode && task.examTable?.expectedRows);
+  const hasInteractiveTextSteps = Boolean(
+    !examMode &&
+      !solutionMode &&
+      steps.length > 0 &&
+      steps.every((s) => s.kind === 'text' && Boolean(s.answer && s.answer.trim().length > 0)),
+  );
+
+  const tableSupportsInfinity = Boolean(
+    task.examTable &&
+      (task.type.includes('dijkstra') ||
+        task.examTable.rows.some((r) => r.some((c) => c.includes('∞')))),
+  );
+
+  useEffect(() => {
+    setTableValues({});
+    setTableChecked(false);
+    setFocusedCell(null);
+    setStepInputs({});
+    setStepResults({});
+    setAutoSolved(false);
+    setSubmitFeedback(null);
+    setRevealed(false);
+    setSolved(false);
+    setFeedbackGiven(false);
+    setFeedbackMsg('');
+  }, [task]);
+
+  const tableStats = (() => {
+    if (!task.examTable?.expectedRows) return null;
+    let total = 0;
+    let correct = 0;
+    task.examTable.expectedRows.forEach((row, rIdx) => {
+      row.forEach((exp, cIdx) => {
+        if (exp === null) return;
+        total += 1;
+        const val = tableValues[`${rIdx}-${cIdx}`] ?? '';
+        if (isTableCellMatch(val, exp)) correct += 1;
+      });
+    });
+    return { total, correct };
+  })();
+
+  const handleCheckSteps = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hasInteractiveTextSteps || revealed || autoSolved) return;
+
+    const nextResults: Record<number, boolean> = {};
+    let wrongCount = 0;
+    steps.forEach((step, idx) => {
+      const ok = isStepAnswerMatch(stepInputs[idx] ?? '', step.answer ?? '');
+      nextResults[idx] = ok;
+      if (!ok) wrongCount += 1;
+    });
+    setStepResults(nextResults);
+
+    // If the user also filled in any table cell, check the table as well.
+    if (hasCheckableTable && Object.values(tableValues).some((v) => v.trim() !== '')) {
+      setTableChecked(true);
+    }
+
+    if (wrongCount > 0) {
+      setSubmitFeedback(
+        steps.length === 1
+          ? 'Leider nicht korrekt. Rechne noch mal nach oder lass dir die Lösung anzeigen!'
+          : `${wrongCount} von ${steps.length} Teilantworten stimmen noch nicht. Korrigiere die markierten Felder oder lass dir die Lösung anzeigen!`,
+      );
+      return;
+    }
+
+    // All steps correct!
+    setSubmitFeedback(null);
+    setAutoSolved(true);
+    setSolved(true);
+    setFeedbackGiven(true);
+    setRevealed(true);
+
+    const token = localStorage.getItem('auth_token');
+    if (user && token) {
+      try {
+        await fetch(`${API_BASE}/api/tasks/solve`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ taskTypeId: task.type, outcome: 'solved' }),
+        });
+      } catch (err) {
+        console.error('Fehler beim Speichern der gelösten Aufgabe:', err);
+      }
+      onSolved();
+    } else {
+      const saved = parseInt(localStorage.getItem('aufgabengenerator_score') ?? '0', 10);
+      localStorage.setItem('aufgabengenerator_score', String(saved + 1));
+      onSolved();
+    }
+  };
+
+  const insertTableSymbol = (symbol: string) => {
+    if (!task.examTable) return;
+    let targetKey = focusedCell;
+    if (!targetKey) {
+      outer: for (let rIdx = 0; rIdx < task.examTable.rows.length; rIdx++) {
+        for (let cIdx = 0; cIdx < task.examTable.rows[rIdx].length; cIdx++) {
+          if (task.examTable.rows[rIdx][cIdx].trim() === '') {
+            targetKey = `${rIdx}-${cIdx}`;
+            break outer;
+          }
+        }
+      }
+    }
+    if (!targetKey) return;
+
+    const input = tableInputRefs.current[targetKey];
+    const currentVal = tableValues[targetKey] ?? '';
+    const start = input?.selectionStart ?? currentVal.length;
+    const end = input?.selectionEnd ?? currentVal.length;
+    const nextVal = currentVal.slice(0, start) + symbol + currentVal.slice(end);
+    const nextCaret = start + symbol.length;
+
+    setTableValues((prev) => ({ ...prev, [targetKey!]: nextVal }));
+    setFocusedCell(targetKey);
+
+    requestAnimationFrame(() => {
+      const el = tableInputRefs.current[targetKey!];
+      if (el) {
+        el.focus();
+        el.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  };
 
   // Record the solve once the solution is revealed. We do NOT write immediately:
   // the user must self-report via the feedback buttons (which carry the `correct`
@@ -259,9 +495,49 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
 
           {task.examTable && (
             <div className="mt-4 overflow-x-auto">
-              {task.examTable.caption && (
-                <p className="text-xs font-medium text-theme-muted mb-2">{task.examTable.caption}</p>
-              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                {task.examTable.caption ? (
+                  <p className="text-xs font-medium text-theme-muted">{task.examTable.caption}</p>
+                ) : <span />}
+                {(tableSupportsInfinity || hasCheckableTable) && (
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {tableSupportsInfinity && (
+                      <>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => insertTableSymbol('∞')}
+                          title="Unendlich-Zeichen (∞) in aktive Zelle einfügen"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/25 transition-colors cursor-pointer"
+                        >
+                          <span className="text-sm leading-none">∞</span> einfügen
+                        </button>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => insertTableSymbol('·')}
+                          title="Fixiert-Punkt (·) in aktive Zelle einfügen"
+                          className="inline-flex items-center justify-center px-2 py-1 text-xs font-semibold rounded-lg bg-theme-card hover:bg-[var(--card-hover)] text-theme-secondary border border-theme-border transition-colors cursor-pointer"
+                        >
+                          ·
+                        </button>
+                        <span className="text-[11px] text-theme-muted hidden sm:inline">
+                          (oder „inf“ tippen)
+                        </span>
+                      </>
+                    )}
+                    {hasCheckableTable && (
+                      <button
+                        type="button"
+                        onClick={() => setTableChecked(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white transition-colors cursor-pointer shadow-sm"
+                      >
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" /> Tabelle prüfen
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
               <table className="w-full border-collapse text-xs sm:text-sm bg-theme-card rounded-xl overflow-hidden border border-theme-border">
                 <thead>
                   <tr className="bg-theme-bg border-b border-theme-border">
@@ -275,41 +551,177 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
                 <tbody>
                   {task.examTable.rows.map((row, rIdx) => (
                     <tr key={rIdx} className="border-b last:border-b-0 border-theme-border">
-                      {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="p-1 text-center border-r last:border-r-0 border-theme-border text-theme-primary">
-                          {cell.trim() !== '' ? (
-                            <span className="inline-block px-2 py-1 font-medium">{cell}</span>
-                          ) : (
-                            <input
-                              type="text"
-                              aria-label={`${task.examTable!.headers[cIdx]} Zeile ${rIdx + 1}`}
-                              className="w-full min-w-[54px] px-1.5 py-1 text-center text-xs bg-transparent focus:bg-theme-input rounded outline-none text-theme-primary"
-                            />
-                          )}
-                        </td>
-                      ))}
+                      {row.map((cell, cIdx) => {
+                        const cellKey = `${rIdx}-${cIdx}`;
+                        const expected = task.examTable?.expectedRows?.[rIdx]?.[cIdx] ?? null;
+                        const val = tableValues[cellKey] ?? '';
+                        const cellOk = tableChecked && expected !== null ? isTableCellMatch(val, expected) : null;
+                        return (
+                          <td
+                            key={cIdx}
+                            className={`p-1 text-center border-r last:border-r-0 border-theme-border text-theme-primary transition-colors ${
+                              cellOk === true
+                                ? 'bg-emerald-500/15'
+                                : cellOk === false
+                                ? 'bg-rose-500/15'
+                                : ''
+                            }`}
+                          >
+                            {cell.trim() !== '' ? (
+                              <span className="inline-block px-2 py-1 font-medium">{cell}</span>
+                            ) : (
+                              <input
+                                ref={(el) => {
+                                  tableInputRefs.current[cellKey] = el;
+                                }}
+                                type="text"
+                                value={val}
+                                onFocus={() => setFocusedCell(cellKey)}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const next = tableSupportsInfinity ? raw.replace(/inf/gi, '∞') : raw;
+                                  setTableValues((prev) => ({ ...prev, [cellKey]: next }));
+                                  if (tableChecked) setTableChecked(false);
+                                }}
+                                aria-label={`${task.examTable!.headers[cIdx]} Zeile ${rIdx + 1}`}
+                                className={`w-full min-w-[54px] px-1.5 py-1 text-center text-xs bg-transparent focus:bg-theme-input rounded outline-none font-medium ${
+                                  cellOk === true
+                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                    : cellOk === false
+                                    ? 'text-rose-700 dark:text-rose-300'
+                                    : 'text-theme-primary'
+                                }`}
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {tableChecked && tableStats && (
+                <div
+                  className={`mt-2.5 px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 animate-fadeIn ${
+                    tableStats.correct === tableStats.total
+                      ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {tableStats.correct === tableStats.total ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      Tabelle vollständig korrekt! ({tableStats.correct} / {tableStats.total} Zellen)
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="w-4 h-4 shrink-0" />
+                      Tabelle: {tableStats.correct} von {tableStats.total} Zellen korrekt. Rot markierte Felder noch einmal prüfen.
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
-          {(() => {
-            const list = task.taskList && task.taskList.length > 0
-              ? task.taskList
-              : steps.map((s) => s.instruction);
-            if (list.length === 0) return null;
-            return (
-              <ol className="mt-3 list-[lower-alpha] list-inside space-y-1 text-sm text-theme-primary">
-                {list.map((item, i) => (
-                  <li key={i}>
-                    <LatexTextRenderer text={item.replace(/^\d+\.\s+/, '')} />
-                  </li>
-                ))}
-              </ol>
-            );
-          })()}
+          {hasInteractiveTextSteps ? (
+            <form onSubmit={handleCheckSteps} className="mt-5 space-y-3" id="step-answers-form">
+              {steps.map((step, idx) => {
+                const res = stepResults[idx];
+                return (
+                  <div key={idx} className="space-y-1.5">
+                    <label
+                      htmlFor={`step-answer-${idx}`}
+                      className="block text-sm font-semibold text-theme-primary"
+                    >
+                      <LatexTextRenderer text={step.instruction} />
+                    </label>
+                    <div className="relative">
+                      <input
+                        id={`step-answer-${idx}`}
+                        type="text"
+                        autoComplete="off"
+                        disabled={revealed || autoSolved}
+                        value={stepInputs[idx] ?? ''}
+                        onChange={(e) => {
+                          setStepInputs((prev) => ({ ...prev, [idx]: e.target.value }));
+                          if (stepResults[idx] !== undefined) {
+                            setStepResults((prev) => ({ ...prev, [idx]: null }));
+                          }
+                          if (submitFeedback) setSubmitFeedback(null);
+                        }}
+                        placeholder={
+                          revealed && !autoSolved
+                            ? 'Gesperrt (Lösung wurde angezeigt)'
+                            : task.inputHint && steps.length === 1
+                            ? task.inputHint
+                            : 'Antwort eingeben'
+                        }
+                        className={`w-full px-3.5 py-2.5 pr-10 bg-theme-input border rounded-xl text-sm sm:text-base font-semibold text-theme-primary placeholder-theme-muted focus:outline-none focus:ring-1 transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
+                          res === true
+                            ? 'border-emerald-500/60 focus:border-emerald-500 focus:ring-emerald-500'
+                            : res === false
+                            ? 'border-rose-500/60 focus:border-rose-500 focus:ring-rose-500'
+                            : 'border-theme-border focus:border-purple-500 focus:ring-purple-500'
+                        }`}
+                      />
+                      {res === true && (
+                        <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                      )}
+                      {res === false && (
+                        <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-rose-600 dark:text-rose-400" />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {!revealed && !autoSolved && (
+                <div className="pt-1 flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={steps.some((_, idx) => !(stepInputs[idx] ?? '').trim())}
+                    className="w-full sm:w-auto px-6 py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2 cursor-pointer"
+                    id="submit-steps-btn"
+                  >
+                    {steps.length === 1 ? 'Antwort prüfen' : 'Antworten prüfen'}
+                  </button>
+                </div>
+              )}
+
+              {submitFeedback && !autoSolved && (
+                <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl text-sm font-bold flex items-start gap-2.5 animate-fadeIn">
+                  <XCircle className="w-5 h-5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div>{submitFeedback}</div>
+                </div>
+              )}
+
+              {autoSolved && (
+                <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl text-sm font-bold flex items-start gap-2.5 animate-fadeIn">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    Korrekt! Alle {steps.length === 1 ? 'Antworten stimmen' : `${steps.length} Teilantworten stimmen`}. Klicke auf „Nächste Aufgabe“, um fortzufahren.
+                  </div>
+                </div>
+              )}
+            </form>
+          ) : (
+            (() => {
+              const list = task.taskList && task.taskList.length > 0
+                ? task.taskList
+                : steps.map((s) => s.instruction);
+              if (list.length === 0) return null;
+              return (
+                <ol className="mt-3 list-[lower-alpha] list-inside space-y-1 text-sm text-theme-primary">
+                  {list.map((item, i) => (
+                    <li key={i}>
+                      <LatexTextRenderer text={item.replace(/^\d+\.\s+/, '')} />
+                    </li>
+                  ))}
+                </ol>
+              );
+            })()
+          )}
         </div>
 
         {revealed ? (
@@ -402,33 +814,35 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
                 Nächste Aufgabe <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-            {!feedbackGiven ? (
-              <div className="mt-4 p-4 bg-theme-card border border-theme-border rounded-2xl animate-fadeIn">
-                <p className="text-sm font-semibold text-theme-primary mb-3">
-                  Hattest du die Lösung richtig, bevor du sie dir angesehen hast?
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleFeedback(true)}
-                    className="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
-                  >
-                    Ja, ich hatte es richtig
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleFeedback(false)}
-                    className="flex-1 px-4 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
-                  >
-                    Nein, noch nicht
-                  </button>
+            {!autoSolved && !hasInteractiveTextSteps && (
+              !feedbackGiven ? (
+                <div className="mt-4 p-4 bg-theme-card border border-theme-border rounded-2xl animate-fadeIn">
+                  <p className="text-sm font-semibold text-theme-primary mb-3">
+                    Hattest du die Lösung richtig, bevor du sie dir angesehen hast?
+                  </p>
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleFeedback(true)}
+                      className="flex-1 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-all cursor-pointer"
+                    >
+                      Ja, ich hatte es richtig
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFeedback(false)}
+                      className="flex-1 px-4 py-2.5 bg-theme-card hover:bg-[var(--card-hover)] text-theme-primary font-semibold rounded-xl border border-theme-border transition-all cursor-pointer"
+                    >
+                      Nein, noch nicht
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="mt-4 p-3.5 bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl text-sm font-bold flex items-start gap-2.5 animate-fadeIn">
-                <CheckCircle2 className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
-                <div>{feedbackMsg}</div>
-              </div>
+              ) : (
+                <div className="mt-4 p-3.5 bg-purple-500/10 border border-purple-500/20 text-purple-700 dark:text-purple-300 rounded-xl text-sm font-bold flex items-start gap-2.5 animate-fadeIn">
+                  <CheckCircle2 className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
+                  <div>{feedbackMsg}</div>
+                </div>
+              )
             )}
           </div>
         ) : (

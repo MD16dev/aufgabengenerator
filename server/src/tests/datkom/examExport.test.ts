@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateQamModulation, generateLineCodes } from '../../services/datkom/physicalLayer';
+import { generateQamModulation, generateLineCodes, generateCDM } from '../../services/datkom/physicalLayer';
 import { generateIpFragmentation, generateDistanceVector } from '../../services/datkom/networkLayer';
 import {
   generateDijkstraRouting,
@@ -31,19 +31,59 @@ describe('DatKom Upgraded Graphics & Exam PDF Export', () => {
     expect(seenCounts).toEqual(new Set([3, 4]));
   });
 
-  it('attaches exam fill-in tables to Dijkstra, NAT, and DV', () => {
+  it('attaches intermediateFields to both CDM variants (superposition and decoding)', () => {
+    const seenFieldCounts = new Set<number>();
+    for (let i = 0; i < 30; i++) {
+      const task = generateCDM();
+      expect(task.intermediateFields).toBeDefined();
+      const fields = task.intermediateFields!;
+      seenFieldCounts.add(fields.length);
+      for (const f of fields) {
+        expect(f.id).toBeTruthy();
+        expect(f.label).toBeTruthy();
+        expect(f.expected).toBeTruthy();
+      }
+      if (fields.length === 2) {
+        // Superposition: sA + sB = answer
+        const sA = fields[0].expected!.split(',').map(Number);
+        const sB = fields[1].expected!.split(',').map(Number);
+        const ans = task.answer.split(',').map(Number);
+        expect(sA).toHaveLength(8);
+        expect(sB).toHaveLength(8);
+        expect(ans).toEqual(sA.map((v, idx) => v + sB[idx]));
+      } else {
+        // Decoding: 3 blocks with +1/-1 -> bits 0/1
+        expect(fields).toHaveLength(3);
+        const bitsFromDots = fields.map((f) => (Number(f.expected) > 0 ? '0' : '1')).join('');
+        expect(bitsFromDots).toBe(task.answer);
+      }
+    }
+    expect(seenFieldCounts).toEqual(new Set([2, 3]));
+  });
+
+  it('attaches exam fill-in tables with expectedRows to Dijkstra, NAT, and DV', () => {
     const dijkstra = generateDijkstraRouting();
     expect(dijkstra.examTitle).toBe('Dijkstra-Algorithmus');
     expect(dijkstra.examTable?.headers[0]).toBe('Router');
     expect(dijkstra.examTable?.rows[0][1]).toBe('0, –');
+    expect(dijkstra.examTable?.expectedRows).toHaveLength(6);
+    expect(dijkstra.examTable?.expectedRows?.[0]).toHaveLength(7);
+    expect(dijkstra.examTable?.expectedRows?.[0][0]).toBeNull();
+    expect(dijkstra.examTable?.expectedRows?.[0][2]).toBe('·');
 
     const nat = generateNatTable();
     expect(nat.examTitle).toBe('Network Address Translation (NAT)');
     expect(nat.examTable?.headers).toContain('IP lokal');
+    expect(nat.examTable?.expectedRows).toHaveLength(2);
+    expect(nat.examTable?.expectedRows?.[0][0]).toBe('TCP');
+    expect(nat.examTable?.expectedRows?.[1][6]).toBe('80');
 
     const dv = generateDvMultiRoundTable();
     expect(dv.examTitle).toBe('Distance-Vector-Routing');
     expect(dv.examTable?.headers[0]).toBe('Runde');
+    expect(dv.examTable?.expectedRows).toHaveLength(3);
+    expect(dv.examTable?.expectedRows?.[0].every((c) => c === null)).toBe(true);
+    expect(dv.examTable?.expectedRows?.[1][1]).toBe('–');
   });
 
   it('builds a clean Probeklausur LaTeX document with inline solutions directly below each task', () => {
