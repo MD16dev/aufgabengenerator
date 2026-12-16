@@ -356,11 +356,11 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
             <h3 className="text-sm font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-2">
               Aufgabe
             </h3>
-            <div className="p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto flex justify-center">
+            <div className="p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto">
               {task.renderMode === 'tree' && task.tree ? (
-                <TreeRenderer tree={task.tree} />
+                <div className="flex justify-center"><TreeRenderer tree={task.tree} /></div>
               ) : task.graph ? (
-                <GraphRenderer graph={task.graph} />
+                <div className="flex justify-center"><GraphRenderer graph={task.graph} /></div>
               ) : (
                 <div className="text-center py-2 min-w-0"><MathRenderer math={task.mathQuery} block /></div>
               )}
@@ -483,11 +483,11 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
           <h3 className="text-sm font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider mb-2">
             Aufgabe
           </h3>
-          <div className="p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto flex justify-center">
+          <div className="p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto">
             {task.renderMode === 'tree' && task.tree ? (
-              <TreeRenderer tree={task.tree} />
+              <div className="flex justify-center"><TreeRenderer tree={task.tree} /></div>
             ) : task.graph ? (
-              <GraphRenderer graph={task.graph} />
+              <div className="flex justify-center"><GraphRenderer graph={task.graph} /></div>
             ) : (
               <div className="text-center py-2 min-w-0"><MathRenderer math={task.mathQuery} block /></div>
             )}

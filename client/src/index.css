@@ -409,26 +409,17 @@ body {
 .katex-display {
   margin: 0.5em 0 !important;
   overflow-x: auto;
-  overflow-y: hidden;
-  padding: 0.2em 0;
+  overflow-y: visible;
+  padding: 0.4em 0.1em;
   max-width: 100%;
-  white-space: normal;
-  text-wrap: wrap;
 }
 
 .katex-display > .katex {
-  white-space: normal;
-  word-break: break-word;
-  max-width: 100%;
+  white-space: nowrap;
 }
-.katex-display > .katex > .katex-html {
-  white-space: normal;
-  word-break: break-word;
-}
-.katex-display > .katex > .katex-html > .base {
-  white-space: normal;
-  word-break: break-word;
-  display: inline;
+
+.katex .mtable {
+  white-space: nowrap;
 }
 
 /* Onboarding spotlight overlay */
