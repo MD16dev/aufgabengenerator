@@ -244,10 +244,16 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
 
         {activeTab === 'duels' && activeDuel && (
           <DuelRunner
+            user={user}
             startPayload={activeDuel}
+            onDuelFinished={() => {
+              checkUserSession();
+              fetchEloLeaderboard();
+            }}
             onExit={() => {
               setActiveDuel(null);
               setRoute({ duelId: null, view: 'duels' });
+              checkUserSession();
             }}
           />
         )}

@@ -3,6 +3,8 @@ import { io, Socket } from 'socket.io-client';
 import type { QueueKey, QueueCounts } from '../../../server/src/services/duel/types';
 import { SOCKET_URL } from '../config';
 
+import type { ChoiceOption, GraphJSON, QamConstellationJSON, TreeNodeJSON } from '../types';
+
 export interface DuelOpponent {
   userId: string;
   username: string;
@@ -15,6 +17,7 @@ export interface DuelStartPayload {
   moduleId: string;
   taskTypeId: string;
   limit: number;
+  selfElo?: number;
   opponent: DuelOpponent;
 }
 
@@ -29,11 +32,13 @@ export interface DuelTask {
   task: {
     type: string;
     mathQuery: string;
-    answer: string;
-    explanation?: string[];
     prompt?: string;
     inputHint?: string;
-    options?: string[];
+    renderMode?: 'text' | 'tree';
+    tree?: TreeNodeJSON;
+    choices?: ChoiceOption[];
+    graph?: GraphJSON;
+    qamConstellation?: QamConstellationJSON;
   };
 }
 
@@ -42,6 +47,10 @@ export interface DuelFinished {
   winnerUsername: string;
   loserId: string;
   loserUsername: string;
+  forfeited?: boolean;
+  finalScores?: Record<string, number>;
+  eloBefore?: Record<string, number>;
+  eloAfter?: Record<string, number>;
   eloChanges: Record<string, number>;
 }
 
@@ -113,6 +122,14 @@ export function useDuelSocket() {
     getSharedSocket()?.emit('duel:answer', { answer });
   }, []);
 
+  const forfeitDuel = useCallback(() => {
+    getSharedSocket()?.emit('duel:forfeit');
+  }, []);
+
+  const syncDuel = useCallback(() => {
+    getSharedSocket()?.emit('duel:sync');
+  }, []);
+
   const on = useCallback((event: string, cb: (...args: any[]) => void) => {
     getSharedSocket()?.on(event, cb);
   }, []);
@@ -127,6 +144,8 @@ export function useDuelSocket() {
     joinQueue,
     leaveQueue,
     submitAnswer,
+    forfeitDuel,
+    syncDuel,
     on,
     off,
     socket: { current: sharedSocket },

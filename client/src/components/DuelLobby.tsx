@@ -82,7 +82,6 @@ const MODULES: DuelModule[] = [
     abbreviation: 'BUS',
     tasks: [
       { id: 'os_bus_anki', name: 'BUS Quizfragen' },
-      { id: 'os_page_table', name: 'Adressübersetzung' },
       { id: 'os_scheduling_wait', name: 'Scheduling: Wartezeit' },
     ],
   },

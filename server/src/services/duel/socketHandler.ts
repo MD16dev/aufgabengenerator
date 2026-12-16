@@ -7,6 +7,8 @@ import {
   joinQueue,
   leaveAllQueues,
   submitAnswer,
+  forfeitDuel,
+  syncDuel,
   handleDisconnect,
   getQueueCounts,
 } from './duelManager';
@@ -71,6 +73,14 @@ export function registerDuelSocket(server: Server) {
 
     socket.on('duel:answer', (payload: { answer: string }) => {
       submitAnswer(socket.id, payload.answer);
+    });
+
+    socket.on('duel:forfeit', () => {
+      forfeitDuel(socket.id);
+    });
+
+    socket.on('duel:sync', () => {
+      syncDuel(socket.id);
     });
 
     socket.on('disconnect', () => {
