@@ -83,6 +83,8 @@ export interface TaskData {
   examTable?: ExamTableJSON;
   /** Optional specific topic title for exam headings (e.g., "Dijkstra-Algorithmus"). */
   examTitle?: string;
+  /** Optional scratch/intermediate input fields shown above the main answer input (e.g., CDM). */
+  intermediateFields?: IntermediateFieldJSON[];
 }
 
 export interface LineCodeJSON {
@@ -114,7 +116,16 @@ export interface QamConstellationJSON {
 export interface ExamTableJSON {
   headers: string[];
   rows: string[][];
+  /** Optional expected values matching `rows` (null = prefilled/not graded, '*' = any non-empty value). */
+  expectedRows?: (string | null)[][];
   caption?: string;
+}
+
+export interface IntermediateFieldJSON {
+  id: string;
+  label: string;
+  placeholder?: string;
+  expected?: string;
 }
 
 /**

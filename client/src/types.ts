@@ -4,6 +4,7 @@ export interface UserProfile {
   displayName: string;
   profilePic?: string;
   isAdmin?: boolean;
+  semesterFilter?: 'all' | '2' | '3';
   createdAt: string;
   solvedCount: number;
   elo: number;
@@ -107,7 +108,16 @@ export interface QamConstellationJSON {
 export interface ExamTableJSON {
   headers: string[];
   rows: string[][];
+  /** Optional expected values matching `rows` (null = prefilled/not graded, '*' = any non-empty value). */
+  expectedRows?: (string | null)[][];
   caption?: string;
+}
+
+export interface IntermediateFieldJSON {
+  id: string;
+  label: string;
+  placeholder?: string;
+  expected?: string;
 }
 
 /**
@@ -130,6 +140,7 @@ export interface TaskData {
   qamConstellation?: QamConstellationJSON;
   examTable?: ExamTableJSON;
   examTitle?: string;
+  intermediateFields?: IntermediateFieldJSON[];
   /** Optional explicit task description shown before the solution. */
   taskList?: string[];
 }

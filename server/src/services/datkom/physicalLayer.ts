@@ -221,6 +221,20 @@ export function generateCDM(): TaskData {
       answer: sum.join(','),
       prompt: `Zwei Stationen nutzen CDM mit den orthogonalen Spreizcodes $a$ und $b$ (Konvention: Bit $0 \\mapsto +c$, Bit $1 \\mapsto -c$). Bestimmen Sie die überlagerte Signalfolge (8 Werte), die bei gleichzeitiger Übertragung an der Basisstation ankommt.`,
       inputHint: 'Kommagetrennte Liste der 8 Zahlen (z.B. 0, 2, -2, 0, 2, 0, 0, -2).',
+      intermediateFields: [
+        {
+          id: 'sigA',
+          label: 'Sendesignal $s_A$ (Station A)',
+          placeholder: '8 Werte, z.B. 1, -1, 1, -1, ...',
+          expected: sigA.join(','),
+        },
+        {
+          id: 'sigB',
+          label: 'Sendesignal $s_B$ (Station B)',
+          placeholder: '8 Werte, z.B. 1, 1, -1, -1, ...',
+          expected: sigB.join(','),
+        },
+      ],
       explanation: [
         `Sendesignal von Station A für $(${bitsA.join(', ')})$: $$s_A = ${fmtVec(sigA)}$$`,
         `Sendesignal von Station B für $(${bitsB.join(', ')})$: $$s_B = ${fmtVec(sigB)}$$`,
@@ -249,6 +263,26 @@ export function generateCDM(): TaskData {
     answer: bitsA.join(''),
     prompt: `Eine Basisstation empfängt das überlagerte CDM-Signal $r$ (3 Zeitschlitze à 4 Chips, Konvention: Bit $0 \\mapsto +a$, Bit $1 \\mapsto -a$). Dekodieren Sie die 3-Bit-Nachricht der Station mit Spreizcode $a$.`,
     inputHint: '3-Bit-Folge ohne Leerzeichen (z.B. 101).',
+    intermediateFields: [
+      {
+        id: 'dot1',
+        label: 'Block 1: $\\frac{1}{4}\\langle r_1, a\\rangle$',
+        placeholder: '+1 oder -1',
+        expected: String(dots[0] / 4),
+      },
+      {
+        id: 'dot2',
+        label: 'Block 2: $\\frac{1}{4}\\langle r_2, a\\rangle$',
+        placeholder: '+1 oder -1',
+        expected: String(dots[1] / 4),
+      },
+      {
+        id: 'dot3',
+        label: 'Block 3: $\\frac{1}{4}\\langle r_3, a\\rangle$',
+        placeholder: '+1 oder -1',
+        expected: String(dots[2] / 4),
+      },
+    ],
     explanation: [
       `Zur Dekodierung bilden wir für jeden 4-Chip-Block $r_k$ das normierte Skalarprodukt $\\frac{1}{4}\\langle r_k, a\\rangle$ (Ergebnis $+1 \\Rightarrow$ Bit $0$, Ergebnis $-1 \\Rightarrow$ Bit $1$):`,
       ...chunks.map(

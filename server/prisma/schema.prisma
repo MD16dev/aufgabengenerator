@@ -14,6 +14,7 @@ model User {
   displayName  String?
   isAdmin      Boolean      @default(false)
   profilePic   String?      // Will store base64 data URI
+  semesterFilter String     @default("all") // "all" | "2" | "3"
   createdAt    DateTime     @default(now())
   solvedTasks  SolvedTask[]
   // Duel ratings (Elo) — one per module plus a general rating

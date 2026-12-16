@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen, Search, Shuffle, X } from 'lucide-react';
+import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen, Search, Shuffle, X, CheckCircle2, Circle } from 'lucide-react';
 import { LatexTextRenderer } from './MathRenderer';
 
 function getTaskCategory(taskId: string): string | null {
@@ -62,6 +62,9 @@ interface ModuleSelectorProps {
   activeModule: string;
   onActiveModuleChange: (moduleId: string) => void;
   onSelectTask: (taskId: string) => void;
+  taskProgress?: Record<string, { solved: number; revealed: number }>;
+  semesterFilter?: 'all' | '2' | '3';
+  onSemesterFilterChange?: (sem: 'all' | '2' | '3') => void;
 }
 
 interface TaskTypeInfo {
@@ -75,18 +78,27 @@ interface ModuleInfo {
   id: string;
   name: string;
   abbreviation: string;
+  semester: 2 | 3;
   icon: React.ReactNode;
   description: string;
   tasks: TaskTypeInfo[];
 }
 
-export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, onActiveModuleChange, onSelectTask }) => {
+export const ModuleSelector: React.FC<ModuleSelectorProps> = ({
+  activeModule,
+  onActiveModuleChange,
+  onSelectTask,
+  taskProgress,
+  semesterFilter = 'all',
+  onSemesterFilterChange,
+}) => {
 
   const modules: ModuleInfo[] = [
     {
       id: 'lin_alg',
       name: 'Lineare Algebra',
       abbreviation: 'LA',
+      semester: 2,
       icon: <Binary className="w-6 h-6 text-purple-600 dark:text-purple-400" />,
       description: 'Matrizen, Determinanten, lineare Gleichungssysteme und Vektorräume.',
       tasks: [
@@ -270,6 +282,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       id: 'os',
       name: 'Betriebssysteme',
       abbreviation: 'BUS',
+      semester: 2,
       icon: <Cpu className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />,
       description: 'Seitentabellen, Speicherverwaltung, Scheduling und CPU-Prozesse.',
       tasks: [
@@ -303,6 +316,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       id: 'formal_sys',
       name: 'Formale Systeme',
       abbreviation: 'FOSAP',
+      semester: 2,
       icon: <Network className="w-6 h-6 text-blue-600 dark:text-blue-400" />,
       description: 'Automaten, formale Sprachen, Grammatiken und Aussagenlogik.',
       tasks: [
@@ -324,6 +338,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       id: 'algo_struct',
       name: 'Algorithmen & Datenstrukturen',
       abbreviation: 'DSAL',
+      semester: 2,
       icon: <GitFork className="w-6 h-6 text-pink-600 dark:text-pink-400" />,
       description: 'Bäume, Sortieralgorithmen, Graphentheorie und Komplexitätsanalyse.',
       tasks: [
@@ -543,6 +558,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       id: 'datkom',
       name: 'Datenkommunikation',
       abbreviation: 'DatKom',
+      semester: 3,
       icon: <Network className="w-6 h-6 text-sky-600 dark:text-sky-400" />,
       description: 'Bitübertragung, Sicherung, Vermittlung & Transport (bis exkl. TCP Congestion Control).',
       tasks: [
@@ -732,14 +748,38 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'unsolved' | 'solved'>('all');
 
   useEffect(() => {
     setSearchQuery('');
     setSelectedCategory('Alle');
+    setStatusFilter('all');
   }, [activeModule]);
 
-  const activeModuleData = modules.find(m => m.id === activeModule) || modules[0];
-  const moduleHasActiveTasks = activeModuleData.tasks.some((t) => t.isActive);
+  const visibleModules = useMemo(
+    () => (semesterFilter === 'all' ? modules : modules.filter((m) => String(m.semester) === semesterFilter)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [semesterFilter],
+  );
+
+  useEffect(() => {
+    if (visibleModules.length > 0 && !visibleModules.some((m) => m.id === activeModule)) {
+      onActiveModuleChange(visibleModules[0].id);
+    }
+  }, [visibleModules, activeModule, onActiveModuleChange]);
+
+  const activeModuleData = visibleModules.find(m => m.id === activeModule) || visibleModules[0] || modules[0];
+  const activeModuleTasks = useMemo(
+    () => activeModuleData.tasks.filter((t) => t.isActive),
+    [activeModuleData],
+  );
+  const moduleHasActiveTasks = activeModuleTasks.length > 0;
+
+  const solvedTypeCount = useMemo(
+    () => activeModuleTasks.filter((t) => (taskProgress?.[t.id]?.solved ?? 0) > 0).length,
+    [activeModuleTasks, taskProgress],
+  );
+  const unsolvedTypeCount = activeModuleTasks.length - solvedTypeCount;
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -756,6 +796,13 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       if (selectedCategory !== 'Alle' && getTaskCategory(t.id) !== selectedCategory) {
         return false;
       }
+      const solvedCount = taskProgress?.[t.id]?.solved ?? 0;
+      if (statusFilter === 'unsolved' && solvedCount > 0) {
+        return false;
+      }
+      if (statusFilter === 'solved' && solvedCount === 0) {
+        return false;
+      }
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -763,7 +810,7 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
         t.id.toLowerCase().includes(q)
       );
     });
-  }, [activeModuleData, searchQuery, selectedCategory]);
+  }, [activeModuleData, searchQuery, selectedCategory, statusFilter, taskProgress]);
 
   const handleRandomTask = () => {
     const pool = filteredTasks.filter((t) => t.isActive);
@@ -775,55 +822,103 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
 
   return (
     <div className="w-full max-w-5xl mx-auto animate-fadeIn" id="module-selector-dashboard">
-      <div className="mb-6">
-        <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary mb-1.5">
-          Module &amp; Aufgabentypen
-        </h2>
-        <p className="text-theme-muted text-sm max-w-xl">
-          Wähle ein Fach und starte direkt eine frisch generierte Übungsaufgabe.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary mb-1">
+            Module &amp; Aufgabentypen
+          </h2>
+          <p className="text-theme-muted text-sm max-w-xl">
+            Wähle ein Fach und starte direkt eine frisch generierte Übungsaufgabe.
+          </p>
+        </div>
+
+        <div
+          className="inline-flex items-center p-1 rounded-xl bg-theme-card border border-theme-border shrink-0 self-start sm:self-auto"
+          role="group"
+          aria-label="Semesterfilter"
+        >
+          {([
+            { id: 'all', label: 'Alle' },
+            { id: '2', label: '2. Sem.' },
+            { id: '3', label: '3. Sem.' },
+          ] as const).map((opt) => {
+            const active = semesterFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSemesterFilterChange?.(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? 'bg-violet-600 text-white shadow-sm'
+                    : 'text-theme-secondary hover:text-theme-primary'
+                }`}
+                id={`semester-filter-${opt.id}`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Module Navigation Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
-        {modules.map((mod) => {
-          const isSelected = mod.id === activeModule;
+      <div
+        className={`grid grid-cols-1 gap-3 mb-6 ${
+          visibleModules.length === 1
+            ? 'sm:grid-cols-1 max-w-md'
+            : visibleModules.length === 2
+            ? 'sm:grid-cols-2'
+            : visibleModules.length === 4
+            ? 'sm:grid-cols-2'
+            : 'sm:grid-cols-2 xl:grid-cols-3'
+        }`}
+      >
+        {visibleModules.map((mod) => {
+          const isSelected = mod.id === activeModuleData.id;
           const activeCount = mod.tasks.filter((t) => t.isActive).length;
           return (
             <button
               key={mod.id}
               type="button"
               onClick={() => onActiveModuleChange(mod.id)}
-              className={`p-4 rounded-2xl border text-left flex flex-col justify-between cursor-pointer transition-all min-h-[152px] ${
+              className={`p-4 rounded-2xl border text-left flex flex-col gap-2.5 cursor-pointer transition-all ${
                 isSelected
-                  ? 'bg-violet-500/10 border-violet-500/45 shadow-sm ring-1 ring-violet-500/20'
-                  : 'surface-card hover:border-violet-500/30'
+                  ? 'bg-violet-500/10 border-violet-500/50 shadow-sm ring-1 ring-violet-500/20'
+                  : 'surface-card hover:border-violet-500/35'
               }`}
               id={`module-btn-${mod.id}`}
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 bg-theme-bg rounded-lg border border-theme-border theme-icon-box transition-colors">
-                  {mod.icon}
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-theme-bg rounded-xl border border-theme-border theme-icon-box shrink-0 transition-colors">
+                    {mod.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className={`font-bold font-display text-base leading-tight tracking-tight transition-colors ${
+                      isSelected ? 'text-violet-600 dark:text-violet-400' : 'text-theme-primary'
+                    }`}>
+                      {mod.abbreviation}
+                    </h3>
+                    <span className="text-xs font-medium text-theme-secondary block truncate mt-0.5">
+                      {mod.name}
+                    </span>
+                  </div>
                 </div>
-                {activeCount === 0 && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-theme-bg border-theme-border/60 text-theme-muted/70">
-                    WIP
+                <div className="flex items-center gap-1 shrink-0">
+                  {activeCount === 0 && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md border bg-amber-500/10 border-amber-500/25 text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                      WIP
+                    </span>
+                  )}
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md border bg-theme-bg border-theme-border text-theme-muted whitespace-nowrap">
+                    {mod.semester}. Sem.
                   </span>
-                )}
+                </div>
               </div>
-              <div>
-                <h3 className={`font-bold font-display text-lg tracking-tight transition-colors ${
-                  isSelected ? 'text-violet-600 dark:text-violet-400' : 'text-theme-primary'
-                }`}>
-                  {mod.abbreviation}
-                </h3>
-                <span className="text-xs font-semibold text-theme-secondary block mt-0.5 mb-1 leading-tight">
-                  {mod.name}
-                </span>
-                <p className="text-theme-muted text-[11px] leading-relaxed line-clamp-2">
-                  {mod.description}
-                </p>
-              </div>
+              <p className="text-theme-muted text-xs leading-relaxed line-clamp-2">
+                {mod.description}
+              </p>
             </button>
           );
         })}
@@ -832,11 +927,20 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
       {/* Tasks Section for the Active Module */}
       <div className="glass-panel rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-theme-border">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <BookOpen className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />
             <h3 className="text-base font-semibold font-display text-theme-primary">
               {activeModuleData.name} ({activeModuleData.abbreviation})
             </h3>
+            {moduleHasActiveTasks && (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 tabular-nums"
+                title="Bereits mindestens einmal gelöste Aufgabentypen in diesem Fach"
+              >
+                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                {solvedTypeCount} / {activeModuleTasks.length} erledigt
+              </span>
+            )}
           </div>
           {moduleHasActiveTasks && (
             <button
@@ -849,29 +953,59 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
           )}
         </div>
 
-        {/* Search & Category Filter Bar */}
-        {moduleHasActiveTasks && activeModuleData.tasks.length > 4 && (
+        {/* Search, Status & Category Filter Bar */}
+        {moduleHasActiveTasks && (
           <div className="space-y-3 mb-5">
-            <div className="relative">
-              <Search className="w-4 h-4 text-theme-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={SEARCH_PLACEHOLDERS[activeModule] ?? 'Aufgabentyp suchen...'}
-                aria-label="Aufgabentyp suchen"
-                className="w-full pl-9 pr-9 py-2 bg-theme-input border border-theme-border rounded-xl text-xs sm:text-sm text-theme-primary placeholder:text-theme-muted/70 focus:border-violet-500 transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Suche leeren"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-theme-muted hover:text-theme-primary cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+            {activeModuleData.tasks.length > 4 && (
+              <div className="relative">
+                <Search className="w-4 h-4 text-theme-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={SEARCH_PLACEHOLDERS[activeModule] ?? 'Aufgabentyp suchen...'}
+                  aria-label="Aufgabentyp suchen"
+                  className="w-full pl-9 pr-9 py-2 bg-theme-input border border-theme-border rounded-xl text-xs sm:text-sm text-theme-primary placeholder:text-theme-muted/70 focus:border-violet-500 transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Suche leeren"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-theme-muted hover:text-theme-primary cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Statusfilter">
+              {([
+                { id: 'all', label: `Alle (${activeModuleTasks.length})` },
+                { id: 'unsolved', label: `Noch offen (${unsolvedTypeCount})` },
+                { id: 'solved', label: `Erledigt (${solvedTypeCount})` },
+              ] as const).map((opt) => {
+                const active = statusFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setStatusFilter(opt.id)}
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? opt.id === 'solved'
+                          ? 'bg-emerald-600 border-emerald-600 text-white'
+                          : 'bg-violet-600 border-violet-600 text-white'
+                        : 'surface-card text-theme-secondary hover:text-theme-primary'
+                    }`}
+                  >
+                    {opt.id === 'solved' && <CheckCircle2 className="w-3 h-3" aria-hidden="true" />}
+                    {opt.id === 'unsolved' && <Circle className="w-3 h-3" aria-hidden="true" />}
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
 
             {categories.length > 0 && (
@@ -904,12 +1038,19 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
               moduleHasActiveTasks ? '' : 'blur-sm opacity-40 pointer-events-none select-none'
             }`}
           >
-            {filteredTasks.map((task) => (
+            {filteredTasks.map((task) => {
+              const progress = taskProgress?.[task.id];
+              const solvedCount = progress?.solved ?? 0;
+              const revealedCount = progress?.revealed ?? 0;
+              const isSolved = solvedCount > 0;
+              return (
               <div
                 key={task.id}
                 className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
                   task.isActive
-                    ? 'surface-card hover:border-violet-500/40 hover:-translate-y-0.5 group cursor-pointer'
+                    ? isSolved
+                      ? 'surface-card border-emerald-500/35 hover:border-emerald-500/60 hover:-translate-y-0.5 group cursor-pointer'
+                      : 'surface-card hover:border-violet-500/40 hover:-translate-y-0.5 group cursor-pointer'
                     : 'bg-theme-card/40 border-theme-border/40 opacity-55'
                 }`}
                 onClick={() => task.isActive && onSelectTask(task.id)}
@@ -939,17 +1080,57 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({ activeModule, on
                 </div>
 
                 {task.isActive && (
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400 mt-1">
-                    Üben <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  <div className="flex items-center justify-between gap-2 mt-1">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400">
+                      Üben <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                    </div>
+                    {isSolved ? (
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 tabular-nums"
+                        title={`${solvedCount}× erfolgreich gelöst`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                        {solvedCount}× gelöst
+                      </span>
+                    ) : revealedCount > 0 ? (
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+                        title="Lösung angesehen, aber noch nicht gelöst"
+                      >
+                        Angesehen
+                      </span>
+                    ) : null}
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {moduleHasActiveTasks && filteredTasks.length === 0 && (
-            <div className="py-10 text-center text-sm text-theme-muted">
-              Keine Aufgabentypen für „{searchQuery}“ gefunden.
+            <div className="py-10 text-center space-y-2.5">
+              <p className="text-sm text-theme-muted">
+                {searchQuery
+                  ? `Keine Aufgabentypen für „${searchQuery}“ gefunden.`
+                  : statusFilter === 'unsolved'
+                  ? 'Alle Aufgabentypen in dieser Auswahl wurden bereits gelöst!'
+                  : statusFilter === 'solved'
+                  ? 'In dieser Auswahl hast du noch keinen Aufgabentyp gelöst.'
+                  : 'Keine passenden Aufgabentypen gefunden.'}
+              </p>
+              {(searchQuery || statusFilter !== 'all' || selectedCategory !== 'Alle') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setSelectedCategory('Alle');
+                  }}
+                  className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+                >
+                  Filter zurücksetzen
+                </button>
+              )}
             </div>
           )}
 

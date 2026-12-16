@@ -96,6 +96,10 @@ export function generateNatTable(): TaskData {
         ['', '', '', '', '', '', ''],
         ['', '', '', '', '', '', ''],
       ],
+      expectedRows: [
+        ['TCP', newLocalIp1, String(step1Port), globalIp, step1Collides ? '*' : String(step1Port), step1DstIp, '80'],
+        ['TCP', newLocalIp2, String(freePort), globalIp, String(freePort), '137.226.78.236', '80'],
+      ],
     },
     prompt: `In einem lokalen Netz werden Adressen aus dem privaten Adressbereich $\\texttt{172.16.1.0/24}$ verwendet. Es wird NAT-Overloading (NAPT) eingesetzt; die globale Adresse des Routers lautet $\\texttt{${globalIp}}$. Bearbeiten Sie die folgenden Teilaufgaben anhand der aktuellen Abbildungstabelle.`,
     taskList: [
@@ -375,6 +379,25 @@ export function generateDvMultiRoundTable(): TaskData {
         ['1', '', '', '', '', '', ''],
         ['2', '', '', '', '', '', ''],
       ],
+      expectedRows: [
+        [null, ...vertices.map(() => null)],
+        [
+          null,
+          ...vertices.map((v) => {
+            if (v === 'A') return '–';
+            const entry = rounds[1]['A'][v];
+            return entry.cost === Infinity ? '∞' : `(${entry.hop}, ${entry.cost})`;
+          }),
+        ],
+        [
+          null,
+          ...vertices.map((v) => {
+            if (v === 'A') return '–';
+            const entry = rounds[2]['A'][v];
+            return entry.cost === Infinity ? '∞' : `(${entry.hop}, ${entry.cost})`;
+          }),
+        ],
+      ],
     },
     prompt: `Alle 6 Router starten gleichzeitig und tauschen synchron ihre Abstandsvektoren mit direkten Nachbarn aus. Verfolgen Sie die Weiterleitungstabelle von **Router A** über die ersten beiden Austauschrunden.`,
     taskList: [
@@ -448,13 +471,17 @@ export function generateDijkstraRouting(): TaskData {
   // Store column-by-column snapshots so the solution table has the EXACT same orientation
   // as the fill-in examTable (rows = Router A..F, columns = Step 0..5, working node bolded).
   const stepColumns: Record<string, string>[] = [];
+  const plainColumns: Record<string, string>[] = [];
 
   // Step 0: Initial state before relaxing A
   const col0: Record<string, string> = {};
+  const plainCol0: Record<string, string> = {};
   for (const v of vertices) {
     col0[v] = v === 'A' ? '\\mathbf{0,-}' : '\\infty';
+    plainCol0[v] = v === 'A' ? '0, –' : '∞';
   }
   stepColumns.push(col0);
+  plainColumns.push(plainCol0);
 
   while (visited.size < vertices.length) {
     let u: string | null = null;
@@ -487,17 +514,22 @@ export function generateDijkstraRouting(): TaskData {
         }
       }
       const col: Record<string, string> = {};
+      const plainCol: Record<string, string> = {};
       for (const v of vertices) {
         if (visited.has(v)) {
           col[v] = '\\cdot';
+          plainCol[v] = '·';
         } else if (dist[v] === Infinity) {
           col[v] = '\\infty';
+          plainCol[v] = '∞';
         } else {
           const cell = `${dist[v]},\\,${prev[v] ?? '-'}`;
           col[v] = v === nextU ? `\\mathbf{${cell}}` : cell;
+          plainCol[v] = `${dist[v]}, ${prev[v] ?? '–'}`;
         }
       }
       stepColumns.push(col);
+      plainColumns.push(plainCol);
     }
   }
 
@@ -552,6 +584,11 @@ export function generateDijkstraRouting(): TaskData {
       caption: 'Ergänzen Sie die Tabelle mit Einträgen der Form Kosten, Vorgänger und markieren Sie den jeweiligen Arbeitsknoten:',
       headers: ['Router', '0', '1', '2', '3', '4', '5'],
       rows: vertices.map((v) => [v, v === 'A' ? '0, –' : '∞', '', '', '', '', '']),
+      expectedRows: vertices.map((v) => [
+        null,
+        null,
+        ...plainColumns.slice(1).map((col) => col[v]),
+      ]),
     },
     prompt: `Berechnen Sie mit dem **Dijkstra-Algorithmus** die kürzesten Pfade ab Router $A$ im dargestellten Netzwerk (bei gleichen Kosten wählen Sie den alphabetisch ersten Arbeitsknoten).`,
     taskList: [
