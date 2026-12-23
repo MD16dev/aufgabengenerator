@@ -5,9 +5,9 @@ Diese Datei dient als Synchronisationspunkt zwischen Entwicklern und KI-Agenten.
 ---
 
 ## 1. Aktueller Gesamtstatus
-* **Letztes Update:** 11. Dezember 2026
-* **Aktiver Branch:** `feat/ui-overhaul-themes-and-stats`
-* **Datenbank-Status:** SQLite lokal eingerichtet (`dev.db`), alle 11 Migrationen angewendet, 180 BUS-Fragen via `server/prisma/seed.ts` geseeded.
+* **Letztes Update:** 23. Dezember 2026
+* **Aktiver Branch:** `feat/buk-module`
+* **Datenbank-Status:** SQLite lokal eingerichtet (`dev.db`), alle Migrationen angewendet, 180 BUS-Fragen via `server/prisma/seed.ts` geseeded.
 
 ---
 
@@ -15,6 +15,13 @@ Diese Datei dient als Synchronisationspunkt zwischen Entwicklern und KI-Agenten.
 *(Dieses Protokoll wird von der KI am Ende jeder Session aktualisiert)*
 
 * **Ausführender Agent / Entwickler:** Antigravity
+* **Was wurde erledigt (Session 23.12.2026 – Neues Modul BuK: Berechenbarkeit und Komplexität nach Prof. Martin Hoefer):**
+  - [x] **Neues Modul BuK (3. Semester, Branch `feat/buk-module`):** Fokus auf Materialien, Übungsblätter (1–8), Skript v8, VL 0–18, Minitest 1 und Altklausuren/Präsenzübungen (WS 23/24, WS 24/25, WS 25/26 u. a.) von **Prof. Martin Hoefer**.
+  - [x] **8 Beweisaufgabensammlungen (162 fokussierte Einzelaufgaben) + Wissens- & Standardbeweis-Generator (87 Karten: 61 Definitionen/Sätze + 26 Standardbeweise für Klausurtyp A):** Alle unter `server/src/services/buk/` registriert (`buk_knowledge`, `buk_proof_rice`, `buk_proof_reductions`, `buk_proof_tm_ram`, `buk_proof_loop_while`, `buk_proof_pcp`, `buk_proof_np_membership`, `buk_proof_np_reductions`, `buk_proof_classification`). Im UI schlicht als **Originalaufgabe** vs. **Neu generiert** filterbar; in der LaTeX-PDF ohne Quellenangaben.
+  - [x] **Spezialisierte Frontend-Runner & Rendering-Fixes:** `BukProofRunner.tsx` (Quellen-Filter, Aufgaben-Übersicht, gerahmte Klausur-Problemboxen `Eingabe`/`Frage`, direkt ausfüllbare Klassifikationstabellen, mehrzeilige Codeblöcke in Aufgaben & Lösungen, gestufte Hinweise, Klausur-Fallen, Selbstbewertung + Tastenkürzel), `BukKnowledgeRunner.tsx` (Themen-, Typ- [`Definitionen & Sätze` vs. `Standardbeweise`] & Quellen-Filter + Deck-Übersicht) sowie gefixter Inline-Parser in `MathRenderer.tsx` (kein invertiertes Fett/Kursiv mehr über `$...$`- oder `` `...` ``-Grenzen).
+  - [x] **10 BuK-Wiki-Artikel (`client/src/data/wiki/bukWiki*.ts`):** Kompakte Theorie, Definitionen, Kochrezepte (4-Schritte-Rice, VL-10-Wachstumslemma, Cook-Levin Phasen A–C, 5-Schritte-NP-Reduktionen, Reduktionsketten-Tabellen, Approximation) mit Direkt-Buttons zu den passenden Übungssammlungen.
+  - [x] **Integration in Prüfungsmodus, LaTeX-PDF-Export & Bestenliste (ohne Duelle):** BuK in `examService.ts`, `examController.ts`, `examPdfService.ts` (aufgeräumtes RWTH-Klausur-Layout mit `\fbox`-Problemboxen, sauberer Markdown-zu-LaTeX-Konvertierung für Listen, Kursivschrift, Codeblöcke und breite Klassifikationstabellen), `ExamPage.tsx` (Selbstbewertung + interaktive Tabellen), `ExamLeaderboardPage.tsx`, `LeaderboardPage.tsx` (auf Elo-Tab ausgeblendet) und `scoreController.ts` verdrahtet.
+  - [x] **Verifikation:** Alle 249 BuK-Aufgaben/Karten (162 Beweise + 87 Wissenskarten) kompilieren fehlerfrei per `pdflatex`; `buk.test.ts` + `registry.smoke.test.ts` (114/114 Pass) sowie Client-Build & Lint (0 Warnings, 0 Errors) grün.
 * **Was wurde erledigt (Session 11.12.2026 – Clean UI Overhaul, Multi-Themes, Onboarding-Fix & Stats):**
   - [x] **README.md komplett aktualisiert:** Alle 67 Generatoren (LA, DSAL, BUS), Prüfungsmodus, 1v1-Duelle & Elo, API-Referenz und Projektstruktur dokumentiert.
   - [x] **Clean & Modern UI-Overhaul + 5 Themes:** Neues Design-System mit **Dark, Light, Plants, Coffee & Ocean** inkl. Tailwind-v4-Akzent-Remapping, gefixtem Pomodoro-Ring (`--ring-track`), nativer `color-scheme`/`scrollbar-color`/`accent-color`-Integration und bereinigten Light-Mode-Kontrasten.
