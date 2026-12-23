@@ -190,7 +190,7 @@ export const DatkomFlashcardRunner: React.FC<DatkomFlashcardRunnerProps> = ({
   const progressPct = totalCards > 0 ? Math.round((masteredCount / totalCards) * 100) : 0;
 
   return (
-    <div className="w-full max-w-2xl mx-auto animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto animate-fadeIn">
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <button

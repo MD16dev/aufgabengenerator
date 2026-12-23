@@ -335,19 +335,18 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 py-8 animate-fadeIn" id="step-task-runner">
+    <div
+      className={
+        examMode || solutionMode
+          ? 'w-full mx-auto animate-fadeIn'
+          : 'w-full max-w-4xl mx-auto animate-fadeIn'
+      }
+      id="step-task-runner"
+    >
       {solutionMode ? (
-        <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
-              {task.type}
-            </span>
-          </div>
-
+        <div className="relative">
           {task.prompt && (
-            <h2 className="text-xl md:text-2xl font-bold font-display text-theme-primary mb-4 leading-snug">
+            <h2 className="text-lg md:text-xl font-bold font-display text-theme-primary mb-3 leading-snug">
               <LatexTextRenderer text={task.prompt} />
             </h2>
           )}
@@ -459,19 +458,21 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
         </div>
       ) : (
       <>
-      <div className="flex justify-between items-center mb-6">
-        <button
-          onClick={onBackToSelector}
-          className="flex items-center gap-1.5 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" /> Zurück
-        </button>
-        <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full">
-          {task.type}
-        </span>
-      </div>
+      {!examMode && (
+        <div className="flex justify-between items-center mb-6">
+          <button
+            onClick={onBackToSelector}
+            className="flex items-center gap-1.5 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" /> Zurück
+          </button>
+          <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full">
+            {task.type}
+          </span>
+        </div>
+      )}
 
-      <div className="glass-panel rounded-2xl p-6 md:p-8">
+      <div className={examMode ? '' : 'glass-panel rounded-2xl p-6 md:p-8'}>
         {task.prompt && (
           <h2 className="text-xl md:text-2xl font-bold font-display text-theme-primary mb-4 leading-snug">
             <LatexTextRenderer text={task.prompt} />
@@ -845,28 +846,24 @@ export const StepTaskRunner: React.FC<StepTaskRunnerProps> = ({
               )
             )}
           </div>
-        ) : (
+        ) : !examMode ? (
           <div className="flex justify-between items-center mt-6 pt-4 border-t border-theme-border">
-            {!examMode && (
-              <button
-                type="button"
-                onClick={() => setRevealed(true)}
-                className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-purple-600 transition-colors cursor-pointer"
-              >
-                <HelpCircle className="w-4 h-4" /> Lösung anzeigen
-              </button>
-            )}
-            {!examMode && (
-              <button
-                type="button"
-                onClick={onSkip}
-                className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
-              >
-                <RefreshCw className="w-4 h-4" /> Neue Aufgabe
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-purple-600 transition-colors cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" /> Lösung anzeigen
+            </button>
+            <button
+              type="button"
+              onClick={onSkip}
+              className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" /> Neue Aufgabe
+            </button>
           </div>
-        )}
+        ) : null}
       </div>
       </>
       )}

@@ -5,6 +5,7 @@ import type { UserProfile, TaskData } from '../types';
 import { GenericTaskRunner } from './GenericTaskRunner';
 import { StepTaskRunner } from './StepTaskRunner';
 import { ExamLeaderboardPage } from './ExamLeaderboardPage';
+import { BukProofSolution, BukProofStatement, BukSourceBadge } from './BukProofCardContent';
 import { downloadExamLatexPdf } from '../utils/examLatexExport';
 
 interface ExamPlanItem {
@@ -44,6 +45,7 @@ const EXAM_MODULES: { id: string; label: string; enabled: boolean }[] = [
   { id: 'lin_alg', label: 'Lineare Algebra', enabled: true },
   { id: 'algo_struct', label: 'Algorithmen & Datenstrukturen', enabled: true },
   { id: 'datkom', label: 'Datenkommunikation (DatKom)', enabled: true },
+  { id: 'buk', label: 'Berechenbarkeit und Komplexität (BuK)', enabled: true },
   { id: 'os', label: 'Betriebssysteme (BUS)', enabled: false },
   { id: 'formal_sys', label: 'Formale Systeme (FOSAP)', enabled: false },
 ];
@@ -110,6 +112,7 @@ export const ExamPage: React.FC<ExamPageProps> = ({ user, onOpenAuth }) => {
     setResult(null);
     setResults({});
     taskCache.clear();
+    tableCache.clear();
     setView('runner');
   };
 
@@ -119,7 +122,7 @@ export const ExamPage: React.FC<ExamPageProps> = ({ user, onOpenAuth }) => {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-8 animate-fadeIn">
+    <div className="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 animate-fadeIn">
       {view === 'lobby' && (
         <ExamLobby user={user} onStart={startExam} onShowLeaderboard={() => setView('leaderboard')} />
       )}
@@ -487,7 +490,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
 
   return (
     <div className="animate-fadeIn" id="exam-page-root">
-      <div className="sticky top-20 z-30 mb-6 glass-panel rounded-2xl p-4 flex items-center gap-4">
+      <div className="sticky top-20 z-30 mb-4 glass-panel rounded-2xl p-4 flex items-center gap-4">
         <div className="text-2xl font-bold font-display text-theme-primary tabular-nums">
           {mm}:{ss}
         </div>
@@ -546,7 +549,7 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
       </div>
 
       {viewMode === 'scroll' ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {plan.map((p, idx) => (
             <div
               key={getExamTaskKey(idx, p.taskTypeId)}
@@ -556,13 +559,12 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
               }}
               className="scroll-mt-32"
             >
-              <div className="text-xs font-bold uppercase tracking-wider text-theme-muted mb-2">
-                Aufgabe {idx + 1} / {plan.length}
-              </div>
               <ExamTask
                 phase="exam"
                 item={p}
                 itemKey={getExamTaskKey(idx, p.taskTypeId)}
+                taskIndex={idx + 1}
+                totalTasks={plan.length}
                 user={user}
                 onRecord={onRecord}
                 recorded={results[getExamTaskKey(idx, p.taskTypeId)]}
@@ -577,12 +579,14 @@ const ExamRunner: React.FC<ExamRunnerProps> = ({
             phase="exam"
             item={item}
             itemKey={getExamTaskKey(current, item.taskTypeId)}
+            taskIndex={current + 1}
+            totalTasks={plan.length}
             user={user}
             onRecord={onRecord}
             recorded={results[getExamTaskKey(current, item.taskTypeId)]}
           />
 
-          <div className="flex justify-between mt-6">
+          <div className="flex justify-between mt-4">
             <button
               onClick={() => setCurrent((c) => Math.max(0, c - 1))}
               disabled={current === 0}
@@ -721,20 +725,19 @@ const ExamReview: React.FC<ExamReviewProps> = ({
         </div>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {plan.map((p, idx) => (
-            <div key={getExamTaskKey(idx, p.taskTypeId)}>
-            <div className="text-xs font-bold uppercase tracking-wider text-theme-muted mb-2">
-              Aufgabe {idx + 1} / {plan.length} · {p.category}
-            </div>
+          <div key={getExamTaskKey(idx, p.taskTypeId)}>
             <ExamTask
               phase="review"
               item={p}
-                itemKey={getExamTaskKey(idx, p.taskTypeId)}
+              itemKey={getExamTaskKey(idx, p.taskTypeId)}
+              taskIndex={idx + 1}
+              totalTasks={plan.length}
               user={user}
               onRecord={onRecord}
-                recorded={results[getExamTaskKey(idx, p.taskTypeId)]}
-                recordedAnswer={results[getExamTaskKey(idx, p.taskTypeId)]?.answer}
+              recorded={results[getExamTaskKey(idx, p.taskTypeId)]}
+              recordedAnswer={results[getExamTaskKey(idx, p.taskTypeId)]?.answer}
             />
           </div>
         ))}
@@ -769,6 +772,8 @@ interface ExamTaskProps {
   phase: 'exam' | 'review';
   item: ExamPlanItem;
   itemKey: string;
+  taskIndex: number;
+  totalTasks: number;
   user: UserProfile;
   onRecord: (itemKey: string, userPoints: number, maxPoints: number, answer?: string) => void;
   recorded?: ExamTaskResult;
@@ -781,13 +786,19 @@ interface ExamTaskProps {
 // instance on every request, so without this cache the review would display a
 // different (new) task than the one the user actually solved.
 const taskCache = new Map<string, TaskData>();
+const tableCache = new Map<string, Record<string, string>>();
 
-const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecord, recorded, recordedAnswer }) => {
+const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, taskIndex, totalTasks, user, onRecord, recorded, recordedAnswer }) => {
   const [task, setTask] = useState<TaskData | null>(taskCache.get(itemKey) ?? null);
   const [loading, setLoading] = useState(!taskCache.has(itemKey));
   const [error, setError] = useState<string | null>(null);
   const [manualPoints, setManualPoints] = useState<string>('');
-  const [userAnswerText, setUserAnswerText] = useState<string>(recordedAnswer ?? recorded?.answer ?? '');
+  const [userAnswerText, setUserAnswerText] = useState<string>(
+    recordedAnswer ?? recorded?.answer ?? ''
+  );
+  const [bukTableValues, setBukTableValues] = useState<Record<string, string>>(
+    () => tableCache.get(itemKey) ?? {}
+  );
 
   const isAutoGraded =
     !!task && ((!!task.answer && task.answer.length > 0) || (!!task.choices && task.choices.length > 0));
@@ -850,16 +861,57 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
   const alreadyRecorded = recorded !== undefined;
 
   return (
-    <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
+    <div className="glass-panel rounded-2xl p-4 sm:p-6 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="flex justify-between items-center mb-4">
-        <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
-          {item.category}
-        </span>
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-theme-muted">
+            Aufgabe {taskIndex} / {totalTasks}
+          </span>
+          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
+            {item.category}
+          </span>
+          {task.proofTask && (
+            <BukSourceBadge
+              sourceKind={task.proofTask.sourceKind}
+              sourceLabel={task.proofTask.sourceLabel}
+            />
+          )}
+        </div>
         <span className="text-xs font-semibold text-theme-muted">{item.maxPoints} Punkte</span>
       </div>
 
-      {task.steps && task.steps.length > 0 ? (
+      {task.proofTask ? (
+        <div className="space-y-3">
+          <BukProofStatement
+            item={task.proofTask}
+            showBadges={false}
+            embedded
+            tableValues={bukTableValues}
+            tableReadOnly={phase === 'review'}
+            onTableChange={
+              phase === 'exam'
+                ? (key, val) => {
+                    setBukTableValues((prev) => {
+                      const next = { ...prev, [key]: val };
+                      tableCache.set(itemKey, next);
+                      return next;
+                    });
+                  }
+                : undefined
+            }
+            onTableReset={
+              phase === 'exam'
+                ? () => {
+                    setBukTableValues({});
+                    tableCache.set(itemKey, {});
+                  }
+                : undefined
+            }
+          />
+          {phase === 'review' && <BukProofSolution item={task.proofTask} />}
+        </div>
+      ) : task.steps && task.steps.length > 0 ? (
         <StepTaskRunner
           task={task}
           user={user}
@@ -887,19 +939,8 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
         />
       )}
 
-      <div className="mt-6 pt-6 border-t border-theme-border">
-        {phase === 'exam' ? (
-          // During the exam: the user simply solves the task. Neither the
-          // model solution nor the correctness of the answer may be revealed
-          // before the exam ends — so no "Antwort bewerten" / self-check.
-          <p className="text-sm text-theme-muted">
-            Löse die Aufgabe. Die Überprüfung deiner Lösung und die Punktevergabe
-            folgen nach der Prüfung in der Auswertung.
-          </p>
-        ) : (
-          // Review phase: the runner above already shows the user's answer
-          // followed by the model solution (with a single expand/collapse
-          // button). Here we only handle the points awarding.
+      {phase === 'review' && (
+        <div className="mt-4 pt-4 border-t border-theme-border">
           <div className="space-y-3">
             {isAutoGraded ? (
               <div className="flex items-center gap-2 font-bold">
@@ -939,8 +980,8 @@ const ExamTask: React.FC<ExamTaskProps> = ({ phase, item, itemKey, user, onRecor
               </div>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -118,7 +118,7 @@ export const BusTaskRunner: React.FC<BusTaskRunnerProps> = ({
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 py-8 animate-fadeIn" id="bus-task-solver">
+    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8 animate-fadeIn" id="bus-task-solver">
       <div className="flex justify-between items-center mb-6">
         <button
           onClick={onBackToSelector}

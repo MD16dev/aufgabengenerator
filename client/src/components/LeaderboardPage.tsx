@@ -23,12 +23,13 @@ const FILTERS: { value: LeaderboardFilterType; label: string }[] = [
   { value: 'elo', label: 'Elo' },
 ];
 
-const MODULES: { value: string; label: string }[] = [
-  { value: 'Lineare Algebra', label: 'LA' },
-  { value: 'Betriebssysteme', label: 'BUS' },
-  { value: 'Formale Systeme', label: 'FOSAP' },
-  { value: 'Algorithmen & Datenstrukturen', label: 'DSAL' },
-  { value: 'Datenkommunikation', label: 'DatKom' },
+const MODULES: { value: string; label: string; duelEnabled?: boolean }[] = [
+  { value: 'Lineare Algebra', label: 'LA', duelEnabled: true },
+  { value: 'Betriebssysteme', label: 'BUS', duelEnabled: true },
+  { value: 'Formale Systeme', label: 'FOSAP', duelEnabled: true },
+  { value: 'Algorithmen & Datenstrukturen', label: 'DSAL', duelEnabled: true },
+  { value: 'Datenkommunikation', label: 'DatKom', duelEnabled: true },
+  { value: 'Berechenbarkeit und Komplexität', label: 'BuK', duelEnabled: false },
 ];
 
 export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
@@ -120,7 +121,7 @@ export const LeaderboardPage: React.FC<LeaderboardPageProps> = ({
                     Gesamt
                   </button>
                 )}
-                {MODULES.map((m) => (
+                {MODULES.filter((m) => filter !== 'elo' || m.duelEnabled !== false).map((m) => (
                   <button
                     key={m.value}
                     type="button"

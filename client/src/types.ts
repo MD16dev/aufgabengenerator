@@ -120,6 +120,31 @@ export interface IntermediateFieldJSON {
   expected?: string;
 }
 
+export interface BukProblemBoxJSON {
+  name: string;
+  input: string;
+  question: string;
+  note?: string;
+}
+
+export interface BukProofItemJSON {
+  id: string;
+  title: string;
+  topic: string;
+  difficulty: 'Basis' | 'Klausur' | 'Knifflig';
+  sourceKind: 'original' | 'generated';
+  sourceLabel: string;
+  statement: string;
+  problemBoxes?: BukProblemBoxJSON[];
+  codeBlock?: string;
+  table?: { headers: string[]; rows: string[][] };
+  hints: string[];
+  solutionSteps: string[];
+  solutionCodeBlock?: string;
+  solutionTable?: { headers: string[]; rows: string[][] };
+  commonPitfalls?: string[];
+}
+
 /**
  * Unified task data shape returned by the backend (mirrors
  * server/src/services/math/types.ts). The frontend only needs these fields.
@@ -143,4 +168,6 @@ export interface TaskData {
   intermediateFields?: IntermediateFieldJSON[];
   /** Optional explicit task description shown before the solution. */
   taskList?: string[];
+  /** Optional self-check proof / knowledge payload (BuK module). */
+  proofTask?: BukProofItemJSON;
 }

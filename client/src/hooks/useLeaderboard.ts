@@ -131,6 +131,20 @@ export const LEADERBOARD_MODULE_TASKS: { module: string; tasks: { id: string; la
       { id: 'datkom_l4_checksum', label: 'Internet-Prüfsumme (UDP/TCP)' },
     ],
   },
+  {
+    module: 'Berechenbarkeit und Komplexität',
+    tasks: [
+      { id: 'buk_knowledge', label: 'BuK Wissensfragen & Definitionen' },
+      { id: 'buk_proof_rice', label: 'Beweise: Satz von Rice & Entscheidbarkeit' },
+      { id: 'buk_proof_reductions', label: 'Beweise: Reduktionen (≤ₘ) & Semi-Entsch.' },
+      { id: 'buk_proof_tm_ram', label: 'Beweise: TM, RAM & Diagonalisierung' },
+      { id: 'buk_proof_loop_while', label: 'Beweise: LOOP, WHILE & Ackermann' },
+      { id: 'buk_proof_pcp', label: 'Beweise: PCP & Kontextfreie Grammatiken' },
+      { id: 'buk_proof_np_membership', label: 'Beweise: P, NP, Zertifikate & Cook-Levin' },
+      { id: 'buk_proof_np_reductions', label: 'Beweise: NP-Vollständigkeit (≤ₚ)' },
+      { id: 'buk_proof_classification', label: 'Beweise: Komplexitäts-Tabellen & Approx.' },
+    ],
+  },
 ];
 
 /**

@@ -319,26 +319,25 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 py-8 animate-fadeIn" id="generic-task-solver">
+    <div
+      className={
+        examMode || solutionMode
+          ? 'w-full mx-auto animate-fadeIn'
+          : 'w-full max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8 animate-fadeIn'
+      }
+      id="generic-task-solver"
+    >
       {solutionMode ? (
-        <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
-              {task?.type}
-            </span>
-          </div>
-
+        <div className="relative">
           {task?.prompt && (
-            <h2 className="text-xl md:text-2xl font-bold font-display text-theme-primary mb-6 leading-snug">
+            <h2 className="text-lg md:text-xl font-bold font-display text-theme-primary mb-4 leading-snug">
               <LatexTextRenderer text={task.prompt} />
             </h2>
           )}
 
           {task?.mathQuery && (
-            <div className="flex justify-center my-8 select-none px-4 md:px-8 transition-transform min-w-0">
-              <div className="w-full max-w-2xl text-center">
+            <div className="flex justify-center my-4 select-none px-2 md:px-6 transition-transform min-w-0">
+              <div className="w-full max-w-3xl text-center">
                 <MathRenderer math={task.mathQuery} block />
               </div>
             </div>
@@ -415,17 +414,21 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
         </div>
       ) : (
       <>
-      <div className="flex justify-between items-center mb-6">
-        <button
-          onClick={onBackToSelector}
-          className="flex items-center gap-1.5 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" /> Zurück zur Fächerauswahl
-        </button>
-      </div>
+      {!examMode && (
+        <div className="flex justify-between items-center mb-6">
+          <button
+            onClick={onBackToSelector}
+            className="flex items-center gap-1.5 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" /> Zurück zur Fächerauswahl
+          </button>
+        </div>
+      )}
 
-      <div className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className={examMode ? 'relative' : 'glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden'}>
+        {!examMode && (
+          <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+        )}
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
@@ -455,23 +458,27 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
             />
           ) : (
           <div>
-            <div className="flex justify-between items-center mb-6">
-              <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
-                {task.type}
-              </span>
-            </div>
+            {!examMode && (
+              <div className="flex justify-between items-center mb-6">
+                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-full border border-purple-500/25">
+                  {task.type}
+                </span>
+              </div>
+            )}
 
             {task.prompt && (
-              <h2 className="text-xl md:text-2xl font-bold font-display text-theme-primary mb-6 leading-snug">
+              <h2 className={`${examMode ? 'text-lg md:text-xl mb-4' : 'text-xl md:text-2xl mb-6'} font-bold font-display text-theme-primary leading-snug`}>
                 <LatexTextRenderer text={task.prompt} />
               </h2>
             )}
 
-            <div className="flex justify-center my-8 select-none px-4 md:px-8 transition-transform min-w-0" id="task-math-expression">
-              <div className="w-full max-w-2xl text-center">
-                <MathRenderer math={task.mathQuery} block />
+            {task.mathQuery && (
+              <div className={`flex justify-center ${examMode ? 'my-4 px-2 md:px-6' : 'my-8 px-4 md:px-8'} select-none transition-transform min-w-0`} id="task-math-expression">
+                <div className="w-full max-w-3xl text-center">
+                  <MathRenderer math={task.mathQuery} block />
+                </div>
               </div>
-            </div>
+            )}
 
             {task.renderMode === 'tree' && task.tree ? (
               <div className="my-6 p-4 bg-theme-card border border-theme-border rounded-2xl overflow-x-auto" id="task-tree-question">
@@ -754,8 +761,8 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t border-theme-border">
-              {!examMode && (
+            {!examMode && (
+              <div className="flex flex-wrap justify-between items-center gap-3 mt-8 pt-6 border-t border-theme-border">
                 <button
                   type="button"
                   onClick={handleRevealSolution}
@@ -768,32 +775,32 @@ export const GenericTaskRunner: React.FC<GenericTaskRunnerProps> = ({
                   <HelpCircle className="w-4 h-4" />
                   {showSolution ? 'Lösung angezeigt' : 'Rechenweg anzeigen'}
                 </button>
-              )}
 
-              {status !== 'correct' && !examMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    // If the solution was revealed but the user never self-reported,
-                    // record a neutral reveal (0 points) before loading a new task.
-                    if (showSolution && !revealFeedbackGiven) {
-                      const token = localStorage.getItem('auth_token');
-                      if (user && token && task) {
-                        fetch(`${API_BASE}/api/tasks/solve`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                          body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed' }),
-                        }).catch(() => {});
+                {status !== 'correct' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // If the solution was revealed but the user never self-reported,
+                      // record a neutral reveal (0 points) before loading a new task.
+                      if (showSolution && !revealFeedbackGiven) {
+                        const token = localStorage.getItem('auth_token');
+                        if (user && token && task) {
+                          fetch(`${API_BASE}/api/tasks/solve`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({ taskTypeId: task.type, outcome: 'revealed' }),
+                          }).catch(() => {});
+                        }
                       }
-                    }
-                    fetchTask();
-                  }}
-                  className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
-                >
-                  <RefreshCw className="w-4 h-4" /> Überspringen
-                </button>
-              )}
-            </div>
+                      fetchTask();
+                    }}
+                    className="flex items-center gap-2 text-sm font-semibold text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" /> Überspringen
+                  </button>
+                )}
+              </div>
+            )}
 
             {showSolution && task.explanation && (
               <div className="mt-6 p-5 bg-theme-card border border-theme-border rounded-2xl animate-fadeIn">

@@ -6,6 +6,8 @@ import { BusTaskRunner } from './BusTaskRunner';
 import { PageTableTaskRunner } from './PageTableTaskRunner';
 import { SchedulingDragDropRunner } from './SchedulingDragDropRunner';
 import { DatkomFlashcardRunner } from './DatkomFlashcardRunner';
+import { BukProofRunner } from './BukProofRunner';
+import { BukKnowledgeRunner } from './BukKnowledgeRunner';
 import { LEADERBOARD_MODULE_TASKS } from '../hooks/useLeaderboard';
 import { API_BASE } from '../config';
 import type { LeaderboardItem } from '../types';
@@ -27,6 +29,7 @@ interface TasksPageProps {
   onSolved: () => void;
   semesterFilter: 'all' | '2' | '3';
   onSemesterFilterChange: (sem: 'all' | '2' | '3') => void;
+  onOpenWiki?: (slug: string) => void;
 }
 
 const MODULE_LABELS: Record<string, string> = {
@@ -35,12 +38,13 @@ const MODULE_LABELS: Record<string, string> = {
   formal_sys: 'FOSAP - Formale Systeme',
   algo_struct: 'DSAL - Algorithmen & Datenstrukturen',
   datkom: 'DatKom - Datenkommunikation',
+  buk: 'BuK - Berechenbarkeit und Komplexität',
 };
 
 export const TasksPage: React.FC<TasksPageProps> = ({
   activeTaskId, activeModuleId, setActiveModuleId, setActiveTaskId,
   user, sideLeaderboard, loadingSideLeaderboard, onSolved,
-  semesterFilter, onSemesterFilterChange,
+  semesterFilter, onSemesterFilterChange, onOpenWiki,
 }) => {
   const [taskProgress, setTaskProgress] = useState<Record<string, { solved: number; revealed: number }>>({});
 
@@ -84,8 +88,8 @@ export const TasksPage: React.FC<TasksPageProps> = ({
   }, [user, activeTaskId]);
 
   return (
-    <div className="w-full max-w-6xl mx-auto flex flex-col lg:flex-row gap-6 items-stretch animate-fadeIn" id="tasks-split-layout">
-      <div className="flex-grow flex items-center justify-center">
+    <div className="w-full max-w-7xl mx-auto flex flex-col lg:flex-row gap-6 items-stretch animate-fadeIn" id="tasks-split-layout">
+      <div className="flex-grow min-w-0 flex items-center justify-center">
         {activeTaskId === 'os_bus_anki' ? (
           <BusTaskRunner
             taskType={activeTaskId}
@@ -113,6 +117,21 @@ export const TasksPage: React.FC<TasksPageProps> = ({
             user={user}
             onSolved={onSolved}
             onBackToSelector={() => setActiveTaskId(null)}
+          />
+        ) : activeTaskId === 'buk_knowledge' ? (
+          <BukKnowledgeRunner
+            taskType={activeTaskId}
+            user={user}
+            onSolved={onSolved}
+            onBackToSelector={() => setActiveTaskId(null)}
+          />
+        ) : activeTaskId?.startsWith('buk_proof_') ? (
+          <BukProofRunner
+            taskType={activeTaskId}
+            user={user}
+            onSolved={onSolved}
+            onBackToSelector={() => setActiveTaskId(null)}
+            onOpenWiki={onOpenWiki}
           />
         ) : activeTaskId ? (
           <GenericTaskRunner

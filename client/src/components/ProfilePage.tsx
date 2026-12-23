@@ -52,6 +52,7 @@ const MODULE_LABELS: Record<string, string> = {
   lin_alg: 'Lineare Algebra',
   algo_struct: 'DSAL',
   datkom: 'Datenkommunikation',
+  buk: 'BuK',
   os: 'Betriebssysteme',
   formal_sys: 'Formale Systeme',
 };

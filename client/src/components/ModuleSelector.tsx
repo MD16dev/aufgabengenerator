@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen, Search, Shuffle, X, CheckCircle2, Circle } from 'lucide-react';
+import { Binary, Cpu, Network, GitFork, Lock, ArrowRight, BookOpen, Search, Shuffle, X, CheckCircle2, Circle, Scale } from 'lucide-react';
 import { LatexTextRenderer } from './MathRenderer';
 
 function getTaskCategory(taskId: string): string | null {
@@ -29,6 +29,24 @@ function getTaskCategory(taskId: string): string | null {
   if (taskId.startsWith('datkom_l3_')) return 'Schicht 3: Vermittlung';
   if (taskId.startsWith('datkom_l4_')) return 'Schicht 4: Transport';
   if (taskId === 'datkom_flashcards') return 'Wissen (Karteikarten)';
+  if (taskId === 'buk_knowledge') return 'Wissen & Definitionen';
+  if (taskId === 'buk_proof_rice' || taskId === 'buk_proof_reductions' || taskId === 'buk_proof_tm_ram' || taskId === 'buk_proof_pcp') {
+    return 'Berechenbarkeit';
+  }
+  if (taskId === 'buk_proof_loop_while') return 'Turing-Mächtigkeit';
+  if (taskId === 'buk_proof_np_membership' || taskId === 'buk_proof_np_reductions' || taskId === 'buk_proof_classification') {
+    return 'Komplexität & Approximation';
+  }
+  return null;
+}
+
+function getBukTaskBadge(taskId: string): { label: string; className: string } | null {
+  if (taskId === 'buk_knowledge') {
+    return { label: 'Wissen', className: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25' };
+  }
+  if (taskId.startsWith('buk_proof_')) {
+    return { label: 'Beweise', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' };
+  }
   return null;
 }
 
@@ -56,6 +74,7 @@ const SEARCH_PLACEHOLDERS: Record<string, string> = {
   os: 'Aufgabentyp suchen (z. B. Seitentabelle, Scheduling, Gantt...)',
   algo_struct: 'Aufgabentyp suchen (z. B. AVL, Dijkstra, Quicksort, Hashing...)',
   datkom: 'Aufgabentyp suchen (z. B. CRC, Subnetting, TCP, STP, QAM, Dijkstra...)',
+  buk: 'Aufgabentyp suchen (z. B. Rice, Reduktion, LOOP, Ackermann, PCP, NP, Cook-Levin...)',
 };
 
 interface ModuleSelectorProps {
@@ -743,6 +762,70 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({
           isActive: true
         }
       ]
+    },
+    {
+      id: 'buk',
+      name: 'Berechenbarkeit und Komplexität',
+      abbreviation: 'BuK',
+      semester: 3,
+      icon: <Scale className="w-6 h-6 text-amber-600 dark:text-amber-400" />,
+      description: 'Beweisaufgabensammlungen & Wissensfragen nach Prof. Martin Hoefer (Rice, Reduktionen, LOOP/WHILE, PCP, NP & Approximation).',
+      tasks: [
+        {
+          id: 'buk_knowledge',
+          name: 'BuK Definitionen, Sätze & Standardbeweise',
+          description: 'Alle Vorlesungs-Definitionen, Sätze & auswendig reproduzierbaren Standardbeweise (Klausurtyp A) nach Thema und Typ filterbar.',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_rice',
+          name: 'Beweise: Satz von Rice & Entscheidbarkeit',
+          description: 'Satz von Rice im 4-Schritte-Schema nach Prof. Hoefer inkl. typischer Klausur-Fangfragen ($L = \\emptyset$, $L = G$, syntaktisch vs. semantisch).',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_reductions',
+          name: 'Beweise: Reduktionen ($\\le_m$) & Semi-Entscheidbarkeit',
+          description: 'Unterprogrammtechnik, Many-One-Reduktionen ($H, H_\\varepsilon, H_{\\text{tot}}$), Dovetailing, kanonische Aufzähler & Abschlusseigenschaften.',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_tm_ram',
+          name: 'Beweise: TM, RAM, Kostenmaße & Diagonalisierung',
+          description: 'Diagonalisierungsbeweise, Überabzählbarkeit, TM-Konfigurationsschranken sowie RAM-Laufzeitanalysen (uniform vs. logarithmisch).',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_loop_while',
+          name: 'Beweise: LOOP, WHILE, Ackermann & Turing-Mächtigkeit',
+          description: 'Wachstumslemma $F_P(n) < A(m_P, n)$, $k$-WHILE, LOOP-A, Tiefe-1-WHILE sowie Tireless Turtle & Lazy Lizard.',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_pcp',
+          name: 'Beweise: PCP & Kontextfreie Grammatiken',
+          description: 'Postsches Korrespondenzproblem (unär, binär, Palindrom-PCP, beschränktes PCP) & Reduktionen auf CFG-Entscheidungsprobleme.',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_np_membership',
+          name: 'Beweise: P, NP, Zertifikate & Cook-Levin',
+          description: 'Nachweis $L \\in \\text{NP}$ via Zertifikat & Verifizierer, Optimieren vs. Entscheiden, $P \\subseteq \\text{NP}$ sowie Cook-Levin (Variablen & Phasen A–C).',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_np_reductions',
+          name: 'Beweise: NP-Vollständigkeit & Reduktionen ($\\le_p$)',
+          description: 'Polynomielle Reduktionen im 5-Schritte-Schema (SMALL CYCLE, FVS, COLORING, NUMMERIERUNG, CLIQUE/IS/VC, stark vs. schwach NP).',
+          isActive: true
+        },
+        {
+          id: 'buk_proof_classification',
+          name: 'Beweise: Komplexitäts-Tabellen & Approximation',
+          description: 'Prof. Hoefers Reduktionsketten-Tabellen ($\\le_p$ vs. $\\le_m$), Trennungsbeispiele sowie 2-Approximationen (VC, $\\Delta$-TSP, Coloring).',
+          isActive: true
+        }
+      ]
     }
   ];
 
@@ -1067,6 +1150,13 @@ export const ModuleSelector: React.FC<ModuleSelectorProps> = ({
                       </div>
                     ) : selectedCategory === 'Alle' && activeModule === 'datkom' ? (() => {
                       const badge = getDatkomLayerBadge(task.id);
+                      return badge ? (
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 ${badge.className}`}>
+                          {badge.label}
+                        </span>
+                      ) : null;
+                    })() : selectedCategory === 'Alle' && activeModule === 'buk' ? (() => {
+                      const badge = getBukTaskBadge(task.id);
                       return badge ? (
                         <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 ${badge.className}`}>
                           {badge.label}

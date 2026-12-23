@@ -19,6 +19,7 @@ const MODULES = [
   { id: 'lin_alg', label: 'Lineare Algebra' },
   { id: 'algo_struct', label: 'Algorithmen & Datenstrukturen' },
   { id: 'datkom', label: 'Datenkommunikation' },
+  { id: 'buk', label: 'Berechenbarkeit und Komplexität' },
 ];
 
 export const ExamLeaderboardPage: React.FC<ExamLeaderboardPageProps> = ({ onBack }) => {
