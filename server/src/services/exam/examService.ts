@@ -121,6 +121,17 @@ const TASK_META: Record<string, Omit<ExamTaskMeta, 'taskTypeId'>> = {
   'datkom_l4_tcp_seq_ack': { category: 'Schicht 4: Transport', workloadMin: 5, maxPoints: 3, autoGraded: true },
   'datkom_l4_tcp_flow_control': { category: 'Schicht 4: Transport', workloadMin: 5, maxPoints: 3, autoGraded: true },
   'datkom_l4_checksum': { category: 'Schicht 4: Transport', workloadMin: 6, maxPoints: 3, autoGraded: true },
+
+  // ---- Berechenbarkeit und Komplexität (BuK — Prof. Martin Hoefer) ----
+  'buk_knowledge': { category: 'Wissensfragen & Definitionen', workloadMin: 5, maxPoints: 4, autoGraded: false },
+  'buk_proof_rice': { category: 'Berechenbarkeit & Satz von Rice', workloadMin: 10, maxPoints: 8, autoGraded: false },
+  'buk_proof_reductions': { category: 'Reduktionen & Semi-Entscheidbarkeit', workloadMin: 10, maxPoints: 8, autoGraded: false },
+  'buk_proof_tm_ram': { category: 'TM, RAM & Diagonalisierung', workloadMin: 9, maxPoints: 7, autoGraded: false },
+  'buk_proof_loop_while': { category: 'LOOP, WHILE & Ackermann', workloadMin: 10, maxPoints: 8, autoGraded: false },
+  'buk_proof_pcp': { category: 'PCP & Kontextfreie Grammatiken', workloadMin: 10, maxPoints: 8, autoGraded: false },
+  'buk_proof_np_membership': { category: 'P, NP & Cook-Levin', workloadMin: 10, maxPoints: 8, autoGraded: false },
+  'buk_proof_np_reductions': { category: 'NP-Vollständigkeit (≤ₚ)', workloadMin: 12, maxPoints: 10, autoGraded: false },
+  'buk_proof_classification': { category: 'Komplexitäts-Tabellen & Approximation', workloadMin: 12, maxPoints: 10, autoGraded: false },
 };
 
 /** Map a module id to the task types that belong to it. */
@@ -133,6 +144,8 @@ function taskTypesForModule(moduleId: string): string[] {
       return ids.filter((id) => id.startsWith('dsal_'));
     case 'datkom':
       return ids.filter((id) => id.startsWith('datkom_l'));
+    case 'buk':
+      return ids.filter((id) => id.startsWith('buk_'));
     // BUS / FOSAP are not yet implemented for exam mode.
     default:
       return [];

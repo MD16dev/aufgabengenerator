@@ -1,4 +1,4 @@
-export type WikiModuleId = 'datkom' | 'lin_alg' | 'algo_struct' | 'os';
+export type WikiModuleId = 'datkom' | 'buk' | 'lin_alg' | 'algo_struct' | 'os';
 
 export type WikiDiagramId =
   | 'osi_encapsulation'

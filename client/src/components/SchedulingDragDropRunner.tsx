@@ -193,7 +193,7 @@ export const SchedulingDragDropRunner: React.FC<SchedulingDragDropRunnerProps> =
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 py-8 animate-fadeIn" id="scheduling-dragdrop-solver">
+    <div className="w-full max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8 animate-fadeIn" id="scheduling-dragdrop-solver">
       <div className="flex justify-between items-center mb-6">
         <button
           onClick={onBackToSelector}

@@ -185,7 +185,7 @@ export const DuelRunner: React.FC<DuelRunnerProps> = ({
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 py-6 animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto px-4 py-6 animate-fadeIn">
       {/* Score header */}
       <div className="glass-panel rounded-2xl p-4 mb-6">
         <div className="flex items-center justify-between">

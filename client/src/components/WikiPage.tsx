@@ -129,7 +129,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
       </div>
 
       {/* Top Module Switcher */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 mb-6">
         {WIKI_MODULES.map((mod) => {
           const isSelected = selectedModule === mod.id && !searchQuery.trim();
           return (
@@ -166,7 +166,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Alle Module durchsuchen (CRC, AVL, Paging)…"
+              placeholder="Alle Module durchsuchen (Rice, NP, CRC, AVL, Paging)…"
               className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-theme-input border border-theme-border text-theme-primary placeholder:text-theme-muted focus:outline-none focus:border-violet-500"
             />
             {searchQuery && (
@@ -475,6 +475,16 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-theme-card hover:border-violet-500/40 border border-theme-border text-theme-secondary hover:text-theme-primary text-xs font-semibold transition-colors cursor-pointer"
                   >
                     DatKom Karteikarten
+                  </button>
+                )}
+              {activeArticle.moduleId === 'buk' &&
+                !activeArticle.practiceTasks.some((p) => p.taskId === 'buk_knowledge') && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToTask('buk', 'buk_knowledge')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-theme-card hover:border-violet-500/40 border border-theme-border text-theme-secondary hover:text-theme-primary text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    BuK Wissensfragen
                   </button>
                 )}
             </div>

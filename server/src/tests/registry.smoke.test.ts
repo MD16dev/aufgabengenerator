@@ -34,12 +34,13 @@ describe('Registry smoke test (all generators)', () => {
       expect(task.type).toBe(id);
       expect(typeof task.mathQuery).toBe('string');
       expect(typeof task.answer).toBe('string');
-      // Either free-text answer OR choices OR stepwise (steps) must be present
+      // Either free-text answer OR choices OR stepwise (steps) OR self-check proofTask must be present
       // so the frontend has something to render/grade.
       const hasAnswer = task.answer.length > 0;
       const hasChoices = Array.isArray(task.choices) && task.choices.length > 0;
       const hasSteps = Array.isArray(task.steps) && task.steps.length > 0;
-      expect(hasAnswer || hasChoices || hasSteps).toBe(true);
+      const hasProofTask = Boolean(task.proofTask);
+      expect(hasAnswer || hasChoices || hasSteps || hasProofTask).toBe(true);
       // If renderMode is 'tree', a tree (or steps with trees) must exist.
       if (task.renderMode === 'tree') {
         const treeOk = task.tree !== undefined || (task.steps ?? []).every((s) => s.kind !== 'tree' || s.tree !== undefined);

@@ -123,6 +123,17 @@ import {
   generateInternetChecksum,
 } from '../datkom/transportLayer';
 import { generateDatkomFlashcard } from '../datkom/flashcards';
+import {
+  generateBukKnowledge,
+  generateBukProofRice,
+  generateBukProofReductions,
+  generateBukProofTmRam,
+  generateBukProofLoopWhile,
+  generateBukProofPcp,
+  generateBukProofNpMembership,
+  generateBukProofNpReductions,
+  generateBukProofClassification,
+} from '../buk';
 
 /**
  * Registry mapping a task type id (sent by the frontend) to its generator
@@ -241,6 +252,16 @@ export const taskGenerators: Record<string, TaskGeneratorFn> = {
   'datkom_l4_tcp_flow_control': generateTcpFlowControl,
   'datkom_l4_checksum': generateInternetChecksum,
   'datkom_flashcards': generateDatkomFlashcard,
+  // BuK — Berechenbarkeit und Komplexität (Prof. Martin Hoefer)
+  'buk_knowledge': generateBukKnowledge,
+  'buk_proof_rice': generateBukProofRice,
+  'buk_proof_reductions': generateBukProofReductions,
+  'buk_proof_tm_ram': generateBukProofTmRam,
+  'buk_proof_loop_while': generateBukProofLoopWhile,
+  'buk_proof_pcp': generateBukProofPcp,
+  'buk_proof_np_membership': generateBukProofNpMembership,
+  'buk_proof_np_reductions': generateBukProofNpReductions,
+  'buk_proof_classification': generateBukProofClassification,
   // ...new task types go here
 };
 

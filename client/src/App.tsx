@@ -116,6 +116,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
           formal_sys: 'Formale Systeme',
           algo_struct: 'Algorithmen & Datenstrukturen',
           datkom: 'Datenkommunikation',
+          buk: 'Berechenbarkeit und Komplexität',
         };
         fetchSideLeaderboard('module', moduleNameMap[activeModuleId] || 'Lineare Algebra');
       }
@@ -190,6 +191,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
             onSolved={handleSolved}
             semesterFilter={semesterFilter}
             onSemesterFilterChange={handleSemesterFilterChange}
+            onOpenWiki={(slug) => setRoute({ view: 'wiki', wikiArticle: slug })}
           />
         )}
 
@@ -222,6 +224,8 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
                 ? 'algo_struct'
                 : taskId.startsWith('datkom_')
                 ? 'datkom'
+                : taskId.startsWith('buk_')
+                ? 'buk'
                 : taskId.startsWith('os_')
                 ? 'os'
                 : 'lin_alg';

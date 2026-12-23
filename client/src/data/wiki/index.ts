@@ -1,5 +1,6 @@
 import type { WikiArticle, WikiModuleId, WikiModuleMeta } from './types';
 import { DATKOM_WIKI_ARTICLES, WIKI_LAYERS } from './datkomWiki';
+import { BUK_WIKI_ARTICLES } from './bukWiki';
 import { LIN_ALG_WIKI_ARTICLES } from './linAlgWiki';
 import { DSAL_WIKI_ARTICLES } from './dsalWiki';
 import { OS_WIKI_ARTICLES } from './osWiki';
@@ -33,6 +34,18 @@ export const WIKI_MODULES: WikiModuleMeta[] = [
       label: l.label,
       shortLabel: l.shortLabel,
     })),
+  },
+  {
+    id: 'buk',
+    name: 'Berechenbarkeit und Komplexität',
+    abbreviation: 'BuK',
+    categories: [
+      { id: 'grundlagen', label: 'Grundlagen & Rechnermodelle', shortLabel: 'TM & RAM' },
+      { id: 'berechenbarkeit', label: 'Berechenbarkeit & Unentscheidbarkeit', shortLabel: 'Berechenbarkeit' },
+      { id: 'turing_maechtigkeit', label: 'LOOP, WHILE & Turing-Mächtigkeit', shortLabel: 'LOOP & WHILE' },
+      { id: 'komplexitaet', label: 'Komplexitätstheorie (P & NP)', shortLabel: 'P, NP & NPC' },
+      { id: 'approximation', label: 'Approximation & Ausblick', shortLabel: 'Approx & coNP' },
+    ],
   },
   {
     id: 'lin_alg',
@@ -71,6 +84,7 @@ export const WIKI_MODULES: WikiModuleMeta[] = [
 
 export const ALL_WIKI_ARTICLES: WikiArticle[] = [
   ...NORMALIZED_DATKOM,
+  ...BUK_WIKI_ARTICLES,
   ...LIN_ALG_WIKI_ARTICLES,
   ...DSAL_WIKI_ARTICLES,
   ...OS_WIKI_ARTICLES,
