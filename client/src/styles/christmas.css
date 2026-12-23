@@ -1,0 +1,186 @@
+/* ==========================================================================
+   Theme 6: Winter & Weihnachten (Seasonal Dec 23 – Jan 1)
+   Deep Snowy Winter Night, Pine Boughs, Candlelight Gold & Holly Crimson
+   ========================================================================== */
+
+:root.theme-christmas {
+  color-scheme: dark;
+  --canvas-bg: #081220;
+  /* Exactly 3 gradient layers to match body's 4-entry background-size (dot + 3) */
+  --bg-glow:
+    radial-gradient(ellipse 68% 44% at 18% 8%, rgba(245, 158, 11, 0.13), transparent 64%),
+    radial-gradient(ellipse 66% 46% at 86% 96%, rgba(56, 189, 248, 0.14), transparent 66%),
+    linear-gradient(180deg, #071222 0%, #0b192d 52%, #0e2138 100%);
+  --bg-dot: rgba(255, 248, 225, 0.032);
+
+  --text-primary: #f8fbff;
+  --text-secondary: #d8e5f5;
+  --text-muted: #93b0cf;
+
+  --glass-bg: rgba(13, 24, 41, 0.86);
+  --glass-border: #253d5c;
+  --glass-highlight: rgba(254, 243, 199, 0.14);
+  --card-bg: #112036;
+  --card-hover: #172b47;
+  --input-bg: #091526;
+  --ring-track: #223b58;
+
+  --border-muted: #253d5c;
+  --border-t: #253d5c;
+  --shadow-color: rgba(2, 8, 20, 0.58);
+  --modal-bg: #0e1c31;
+
+  --brand-accent: #e11d48;
+  --brand-emerald: #22c55e;
+  --scrollbar-track: #081220;
+  --scrollbar-thumb: #4b7096;
+
+  /* Harmonious festive crimson, pine evergreen, candlelight gold & frost sky */
+  --color-violet-400: #fda4af;
+  --color-violet-500: #e11d48;
+  --color-violet-600: #be123c;
+  --color-purple-400: #fda4af;
+  --color-purple-500: #e11d48;
+  --color-purple-600: #be123c;
+  --color-indigo-500: #b91c1c;
+  --color-indigo-600: #991b1b;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #15803d;
+  --color-amber-400: #fcd34d;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-sky-400: #7dd3fc;
+  --color-sky-500: #38bdf8;
+  --color-sky-600: #0284c7;
+  --color-blue-400: #7dd3fc;
+  --color-blue-500: #38bdf8;
+  --color-blue-600: #0284c7;
+  --icon-box-bg: rgba(225, 29, 72, 0.13);
+  --icon-box-border: rgba(253, 164, 175, 0.25);
+
+  accent-color: var(--brand-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root.theme-christmas .theme-icon-box {
+  background: var(--icon-box-bg);
+  border-color: var(--icon-box-border);
+}
+
+/* Warm candlelight & subtle frost top rim on surface panels */
+:root.theme-christmas .glass-panel {
+  border-color: rgba(217, 178, 118, 0.22);
+  border-top-color: rgba(254, 243, 199, 0.26);
+  box-shadow:
+    inset 0 1px 0 0 rgba(254, 243, 199, 0.18),
+    inset 0 2px 14px -6px rgba(245, 158, 11, 0.1),
+    0 12px 30px -10px var(--shadow-color);
+}
+
+:root.theme-christmas .surface-card:hover {
+  border-color: rgba(253, 211, 128, 0.34);
+}
+
+/* --------------------------------------------------------------------------
+   Compositor-only Festive Keyframes (transform & opacity only)
+   Opt-in via prefers-reduced-motion: no-preference; paused via data-snow-paused
+   -------------------------------------------------------------------------- */
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-drift, 22px), 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-drift, 22px) * -0.5), 112vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes xmasTwinkle {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes xmasAuroraFloat {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translate3d(-2%, 0, 0) scaleY(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate3d(2%, 5px, 0) scaleY(1.05);
+  }
+}
+
+@keyframes xmasSleighGlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-260px, 16px, 0) rotate(-3deg);
+  }
+  8% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(52vw, -12px, 0) rotate(2deg);
+  }
+  92% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(100vw + 280px), 10px, 0) rotate(-2deg);
+  }
+}
+
+.xmas-snowflake {
+  will-change: transform;
+  opacity: var(--snow-opacity, 0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-snow-paused="true"]) .xmas-snowflake {
+    animation: xmasSnowFall var(--snow-dur, 14s) linear var(--snow-delay, 0s) infinite;
+  }
+
+  html:not([data-snow-paused="true"]) .xmas-twinkle {
+    animation: xmasTwinkle var(--twinkle-dur, 4.4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  }
+
+  html:not([data-snow-paused="true"]) .xmas-aurora {
+    animation: xmasAuroraFloat 14s ease-in-out infinite;
+  }
+
+  .xmas-sleigh-flight {
+    animation: xmasSleighGlide 9.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+}
+
+/* Static fallback when snow is paused or reduced-motion is preferred */
+html[data-snow-paused="true"] .xmas-snowflake {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snowflake,
+  .xmas-sleigh-flight {
+    display: none;
+  }
+}
+
+/* Forced Colors Mode: remove purely decorative overlays */
+@media (forced-colors: active) {
+  .xmas-decorative-layer,
+  .xmas-fairy-lights,
+  .xmas-snowflake {
+    display: none !important;
+  }
+}

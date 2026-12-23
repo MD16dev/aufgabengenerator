@@ -5,6 +5,7 @@
 @custom-variant light (&:where(.light, .light *));
 
 @import "katex/dist/katex.min.css";
+@import "./styles/christmas.css";
 
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;

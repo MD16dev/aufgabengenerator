@@ -6,7 +6,7 @@ Diese Datei dient als Synchronisationspunkt zwischen Entwicklern und KI-Agenten.
 
 ## 1. Aktueller Gesamtstatus
 * **Letztes Update:** 23. Dezember 2026
-* **Aktiver Branch:** `feat/buk-module`
+* **Aktiver Branch:** `main`
 * **Datenbank-Status:** SQLite lokal eingerichtet (`dev.db`), alle Migrationen angewendet, 180 BUS-Fragen via `server/prisma/seed.ts` geseeded.
 
 ---
@@ -15,6 +15,11 @@ Diese Datei dient als Synchronisationspunkt zwischen Entwicklern und KI-Agenten.
 *(Dieses Protokoll wird von der KI am Ende jeder Session aktualisiert)*
 
 * **Ausführender Agent / Entwickler:** Antigravity
+* **Was wurde erledigt (Session 23.12.2026 – Saisonales Schnee- & Weihnachtstheme inkl. Easter Eggs):**
+  - [x] **Automatisches Saison-Theme (`Winter & Fest`, 23. Dez – 1. Jan):** Automatisch für alle Nutzer aktiv (inkl. Jahreswechsel-Erkennung `2026-2027` in `client/src/utils/holidaySeason.ts` & `client/src/utils/themeRegistry.ts`), ohne die reguläre Nutzer-Theme-Auswahl für die Zeit ab 2. Januar zu überschreiben; optionaler Preview-Override via `?holiday=eve|christmas|between|nye|newyear|off`.
+  - [x] **Schnee- & Weihnachts-Design (`client/src/styles/christmas.css`):** Winter-Nacht-Palette mit Polarlicht-Glow, Frostglas-Karten, Tannengrün, Beerenrot & Kerzengold auf Basis der `dark`-Klasse (volle Kompatibilität mit allen bestehenden Generatoren, SVGs & KaTeX), rein Compositor-animiert (`transform`/`opacity`), mit `@media (prefers-reduced-motion: no-preference)`, WCAG-2.2.2-Schnee-Pause-Schalter im Header und Forced-Colors-Fallback.
+  - [x] **Winter-Backdrop & Weihnachtsdetails (`ChristmasBackdrop.tsx`, `ChristmasExtras.tsx`, `useTheme.ts`):** Mehrschichtiger Schneefall, Polarlicht & Winterlandschaft mit Tannen, beleuchteter Hütte und gelegentlich vorbeigleitendem Weihnachtsschlitten mit Rudolph, Weihnachtsmütze am Logo, üppige Tannenzweig-Girlande mit warmen Lichtern, Schleifen & Kugeln unter dem Header, Stechpalmen-/Tannenzweig-Ecken & goldene Lichtfunken auf der Startseite sowie saisonale Grüße auf Startseite und im Footer.
+  - [x] **Verifikation:** `npm run build --workspace=client` & `npm run lint --workspace=client` (0 Errors, 0 Warnings) sowie 10/10 Datums-Grenzprüfungen (22.12.–02.01.) erfolgreich.
 * **Was wurde erledigt (Session 23.12.2026 – Neues Modul BuK: Berechenbarkeit und Komplexität nach Prof. Martin Hoefer):**
   - [x] **Neues Modul BuK (3. Semester, Branch `feat/buk-module`):** Fokus auf Materialien, Übungsblätter (1–8), Skript v8, VL 0–18, Minitest 1 und Altklausuren/Präsenzübungen (WS 23/24, WS 24/25, WS 25/26 u. a.) von **Prof. Martin Hoefer**.
   - [x] **8 Beweisaufgabensammlungen (162 fokussierte Einzelaufgaben) + Wissens- & Standardbeweis-Generator (87 Karten: 61 Definitionen/Sätze + 26 Standardbeweise für Klausurtyp A):** Alle unter `server/src/services/buk/` registriert (`buk_knowledge`, `buk_proof_rice`, `buk_proof_reductions`, `buk_proof_tm_ram`, `buk_proof_loop_while`, `buk_proof_pcp`, `buk_proof_np_membership`, `buk_proof_np_reductions`, `buk_proof_classification`). Im UI schlicht als **Originalaufgabe** vs. **Neu generiert** filterbar; in der LaTeX-PDF ohne Quellenangaben.

@@ -1,5 +1,6 @@
 import { GraduationCap, Home, BookOpen, BookMarked, Trophy, User, ShieldCheck, LogIn, LogOut, RefreshCw, MessageSquare, HelpCircle, Swords, FileText } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { ChristmasSantaHat } from './ChristmasExtras';
 import type { UserProfile } from '../types';
 
 type TabType = 'home' | 'tasks' | 'wiki' | 'leaderboard' | 'profile' | 'admin' | 'duels' | 'exam';
@@ -41,24 +42,26 @@ export const NavHeader: React.FC<NavHeaderProps> = ({
     <header className="w-full border-b border-theme-border bg-theme-bg/80 backdrop-blur-xl sticky top-0 z-40 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
         {/* Brand */}
-        <button
-          type="button"
-          onClick={goHome}
-          id="brand-logo-panel"
-          className="flex items-center gap-2.5 cursor-pointer group text-left rounded-lg"
-        >
-          <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-sm shadow-violet-500/20 ring-1 ring-white/15 group-hover:scale-[1.03] transition-transform">
-            <GraduationCap className="w-5 h-5 text-white" aria-hidden="true" />
-          </div>
-          <div className="leading-none">
-            <span className="block text-[15px] font-bold font-display tracking-tight text-theme-primary">
-              AufgabenGenerator
-            </span>
-            <span className="hidden sm:block text-[11px] text-theme-muted font-medium mt-0.5">
-              Informatik &amp; Mathe
-            </span>
-          </div>
-        </button>
+        <div className="relative flex items-center" id="brand-logo-panel">
+          <ChristmasSantaHat />
+          <button
+            type="button"
+            onClick={goHome}
+            className="flex items-center gap-2.5 cursor-pointer group text-left rounded-lg"
+          >
+            <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-sm shadow-violet-500/20 ring-1 ring-white/15 group-hover:scale-[1.03] transition-transform">
+              <GraduationCap className="w-5 h-5 text-white" aria-hidden="true" />
+            </div>
+            <div className="leading-none">
+              <span className="block text-[15px] font-bold font-display tracking-tight text-theme-primary">
+                AufgabenGenerator
+              </span>
+              <span className="hidden sm:block text-[11px] text-theme-muted font-medium mt-0.5">
+                Informatik &amp; Mathe
+              </span>
+            </div>
+          </button>
+        </div>
 
         {/* Primary Navigation */}
         <nav

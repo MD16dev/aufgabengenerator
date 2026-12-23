@@ -1,5 +1,7 @@
 import { Clock, Compass, BookOpen, Trophy, ArrowUpRight, Play, Pause, RotateCcw, Swords, FileText } from 'lucide-react';
 import { usePomodoro } from '../hooks/usePomodoro';
+import { useTheme } from '../hooks/useTheme';
+import { ChristmasHeroBadge, ChristmasHeroHolly, ChristmasCardSparkles } from './ChristmasExtras';
 import type { UserProfile } from '../types';
 
 const formatTime = (mins: number, secs: number) =>
@@ -18,24 +20,33 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
     workTime, breakTime, minutes, seconds, isActive, mode,
     handleWorkTimeChange, handleBreakTimeChange, reset, getProgressPercentage, setIsActive,
   } = usePomodoro();
+  const { isChristmasActive, holidayInfo } = useTheme();
 
   const ringColor = mode === 'work' ? 'stroke-violet-600 dark:stroke-violet-500' : 'stroke-emerald-500';
   const labelColor = mode === 'work' ? 'text-violet-600 dark:text-violet-400' : 'text-emerald-600 dark:text-emerald-400';
 
+  const heroTitle = isChristmasActive && holidayInfo.isActive
+    ? `${holidayInfo.heroGreeting}${user ? `, ${user.displayName}` : ''}`
+    : `Willkommen${user ? `, ${user.displayName}` : ' zurück'}`;
+
   return (
     <div className="w-full max-w-5xl mx-auto space-y-5 animate-fadeIn">
       {/* Hero / Status Banner */}
-      <section className="glass-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden">
-        <div
-          className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-violet-500/10 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
+      <section className="glass-panel rounded-2xl p-6 sm:p-8 relative">
+        <ChristmasHeroHolly />
+        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-violet-500/10 blur-3xl" />
+        </div>
         <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="space-y-2 max-w-xl">
+            <ChristmasHeroBadge />
             <h2 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-theme-primary">
-              Willkommen{user ? `, ${user.displayName}` : ' zurück'}
+              {heroTitle}
             </h2>
             <p className="text-theme-muted text-sm leading-relaxed">
+              {isChristmasActive && holidayInfo.heroSubline
+                ? `${holidayInfo.heroSubline} `
+                : ''}
               Übe gezielt mit generierten Aufgaben, simuliere Klausuren im Prüfungsmodus oder tritt im 1v1-Duell gegen Kommilitonen an.
             </p>
           </div>
@@ -109,9 +120,10 @@ export const HomePage: React.FC<HomePageProps> = ({ user, guestScore, setActiveT
 
         {/* Pomodoro Focus Panel */}
         <section
-          className="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between"
+          className="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden"
           id="home-pomodoro-panel"
         >
+          <ChristmasCardSparkles />
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-semibold text-theme-primary flex items-center gap-2">
               <Clock className="w-4 h-4 text-violet-600 dark:text-violet-400" aria-hidden="true" />

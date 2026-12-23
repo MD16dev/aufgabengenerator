@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import { NavHeader } from './components/NavHeader';
 import { Footer } from './components/Footer';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { ChristmasFairyLights } from './components/ChristmasExtras';
 import { PomodoroWidget } from './components/PomodoroWidget';
 import { HomePage } from './components/HomePage';
 import { TasksPage } from './components/TasksPage';
@@ -12,6 +13,7 @@ import { FeedbackModal } from './components/FeedbackModal';
 import { useAuth } from './hooks/useAuth';
 import { useLeaderboard } from './hooks/useLeaderboard';
 import { PomodoroProvider } from './hooks/usePomodoro';
+import { ThemeProvider } from './hooks/useTheme';
 import { useRoute, type RouteState } from './hooks/useRoute';
 import { API_BASE } from './config';
 
@@ -157,6 +159,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
   const setActiveModuleId = (id: string) => setRoute({ moduleId: id, taskId: null });
 
   return (
+    <ThemeProvider>
     <PomodoroProvider>
     <div className="min-h-screen flex flex-col transition-colors duration-200 relative">
       <ThemeBackdrop />
@@ -172,6 +175,7 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
         onOpenOnboarding={() => setRoute({ onboardingOpen: true, onboardingStep: 0 })}
         onOpenAuth={() => setRoute({ authOpen: true })}
       />
+      <ChristmasFairyLights />
 
       <main className="flex-grow flex items-center justify-center py-6 px-4 z-10">
         <Suspense fallback={<RouteFallback />}>
@@ -297,5 +301,6 @@ export default function App({ initialRoute }: { initialRoute?: RouteState }) {
       <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setRoute({ feedbackOpen: false })} currentUser={user} />
     </div>
     </PomodoroProvider>
+    </ThemeProvider>
   );
 }

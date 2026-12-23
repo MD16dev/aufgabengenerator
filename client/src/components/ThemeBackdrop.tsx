@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChristmasBackdrop } from './ChristmasBackdrop';
 
 /**
  * Subtle, non-intrusive atmospheric vector accents for each theme.
@@ -8,6 +9,8 @@ import React from 'react';
  */
 export const ThemeBackdrop: React.FC = () => {
   return (
+    <>
+    <ChristmasBackdrop />
     <div
       className="theme-backdrop no-print fixed inset-0 pointer-events-none overflow-hidden select-none"
       style={{ zIndex: 0 }}
@@ -122,6 +125,7 @@ export const ThemeBackdrop: React.FC = () => {
         />
       </svg>
     </div>
+    </>
   );
 };
 
