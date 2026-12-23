@@ -42,6 +42,15 @@ const TASK_EXAM_TITLES: Record<string, string> = {
   datkom_l4_tcp_seq_ack: 'TCP Sequenz- und Quittungsnummern',
   datkom_l4_tcp_flow_control: 'TCP Flusskontrolle',
   datkom_l4_checksum: 'Internet-Prüfsumme',
+  buk_knowledge: 'Wissensfrage',
+  buk_proof_rice: 'Satz von Rice & Entscheidbarkeit',
+  buk_proof_reductions: 'Reduktionen & Semi-Entscheidbarkeit',
+  buk_proof_tm_ram: 'Turing- & Registermaschinen',
+  buk_proof_loop_while: 'LOOP, WHILE & Ackermann',
+  buk_proof_pcp: 'Postsches Korrespondenzproblem (PCP)',
+  buk_proof_np_membership: 'P, NP & Cook-Levin',
+  buk_proof_np_reductions: 'NP-Vollständigkeit & Reduktionen',
+  buk_proof_classification: 'Komplexitäts-Einordnung & Approximation',
 };
 
 function stripStepPrefix(instruction: string): string {
@@ -76,6 +85,7 @@ function sanitizeLatexFragment(str: string): string {
 const UNICODE_TO_TEX: [RegExp, string][] = [
   [/→/g, '$\\to$'],
   [/←/g, '$\\leftarrow$'],
+  [/↔/g, '$\\leftrightarrow$'],
   [/⇒/g, '$\\Rightarrow$'],
   [/⇔/g, '$\\Leftrightarrow$'],
   [/≤/g, '$\\le$'],
@@ -140,6 +150,15 @@ const UNICODE_TO_TEX: [RegExp, string][] = [
   [/„/g, '"`'],
   [/“/g, '"\''],
   [/”/g, '"\''],
+  [/ε/g, '$\\varepsilon$'],
+  [/∧/g, '$\\land$'],
+  [/∨/g, '$\\lor$'],
+  [/¬/g, '$\\neg$'],
+  [/⟨/g, '$\\langle$'],
+  [/⟩/g, '$\\rangle$'],
+  [/⊥/g, '$\\bot$'],
+  [/ₘ/g, '$_m$'],
+  [/ₚ/g, '$_p$'],
 ];
 
 function replaceUnicodeForText(str: string): string {
@@ -154,6 +173,7 @@ function replaceUnicodeForMath(str: string): string {
   return str
     .replace(/→/g, '\\to ')
     .replace(/←/g, '\\leftarrow ')
+    .replace(/↔/g, '\\leftrightarrow ')
     .replace(/⇒/g, '\\Rightarrow ')
     .replace(/⇔/g, '\\Leftrightarrow ')
     .replace(/≤/g, '\\le ')
@@ -214,7 +234,16 @@ function replaceUnicodeForMath(str: string): string {
     .replace(/₉/g, '_9')
     .replace(/–/g, '-')
     .replace(/—/g, '-')
-    .replace(/…/g, '\\dots ');
+    .replace(/…/g, '\\dots ')
+    .replace(/ε/g, '\\varepsilon ')
+    .replace(/∧/g, '\\land ')
+    .replace(/∨/g, '\\lor ')
+    .replace(/¬/g, '\\neg ')
+    .replace(/⟨/g, '\\langle ')
+    .replace(/⟩/g, '\\rangle ')
+    .replace(/⊥/g, '\\bot ')
+    .replace(/ₘ/g, '_m')
+    .replace(/ₚ/g, '_p');
 }
 
 function htmlToLatex(input: string): string {
@@ -252,6 +281,171 @@ function escapeLatexText(text: string): string {
       return replaceUnicodeForText(escaped);
     })
     .join('');
+}
+
+function escapeInlineCodeForLatex(code: string): string {
+  const escaped = sanitizeLatexFragment(code)
+    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/\{/g, '\\{')
+    .replace(/\}/g, '\\}')
+    .replace(/&/g, '\\&')
+    .replace(/%/g, '\\%')
+    .replace(/#/g, '\\#')
+    .replace(/_/g, '\\_')
+    .replace(/\^/g, '\\textasciicircum{}')
+    .replace(/\$/g, '\\$')
+    .replace(/~/g, '\\textasciitilde{}');
+  return `\\texttt{${replaceUnicodeForText(escaped)}}`;
+}
+
+function formatInlineBukMarkdown(line: string): string {
+  const mathTokens: string[] = [];
+  const codeTokens: string[] = [];
+
+  // 1. Protect display and inline math so Markdown delimiters inside math stay intact
+  let work = sanitizeLatexFragment(line).replace(/(\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g, (match) => {
+    const idx = mathTokens.length;
+    if (match.startsWith('$$') && match.endsWith('$$') && match.length >= 4) {
+      mathTokens.push(`\\[${replaceUnicodeForMath(match.slice(2, -2).trim())}\\]`);
+    } else {
+      mathTokens.push(replaceUnicodeForMath(match));
+    }
+    return `\uE000${idx}\uE001`;
+  });
+
+  // 2. Protect inline code spans
+  work = work.replace(/`([^`\n]+)`/g, (_, inner: string) => {
+    const idx = codeTokens.length;
+    codeTokens.push(escapeInlineCodeForLatex(inner));
+    return `\uE002${idx}\uE003`;
+  });
+
+  // 3. Escape LaTeX specials and replace Unicode in plain prose
+  work = work
+    .replace(/(?<!\\)&/g, '\\&')
+    .replace(/(?<!\\)%/g, '\\%')
+    .replace(/(?<!\\)#/g, '\\#')
+    .replace(/(?<!\\)_/g, '\\_')
+    .replace(/\^/g, '\\textasciicircum{}')
+    .replace(/(?<!\\)\$/g, '\\$')
+    .replace(/~/g, '\\textasciitilde{}');
+  work = replaceUnicodeForText(work);
+
+  // 4. Convert HTML and Markdown emphasis (works even when wrapping math placeholders)
+  work = work
+    .replace(/<strong>([\s\S]*?)<\/strong>/gi, '\\textbf{$1}')
+    .replace(/<b>([\s\S]*?)<\/b>/gi, '\\textbf{$1}')
+    .replace(/<em>([\s\S]*?)<\/em>/gi, '\\textit{$1}')
+    .replace(/<i>([\s\S]*?)<\/i>/gi, '\\textit{$1}')
+    .replace(/<code>([\s\S]*?)<\/code>/gi, '\\texttt{$1}')
+    .replace(/<br\s*\/?>/gi, ' \\\\\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\*\*([^*\n]+?)\*\*/g, '\\textbf{$1}')
+    .replace(/(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)/g, '\\textit{$1}');
+
+  // 5. Restore protected inline code and math tokens
+  work = work.replace(/\uE002(\d+)\uE003/g, (_, i) => codeTokens[Number(i)] ?? '');
+  work = work.replace(/\uE000(\d+)\uE001/g, (_, i) => mathTokens[Number(i)] ?? '');
+  return work.trim();
+}
+
+function formatBukMarkdownToLatex(text: string): string {
+  const rawLines = text.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+  let openList: 'enumerate' | 'itemize' | null = null;
+
+  const closeList = () => {
+    if (openList === 'enumerate') {
+      out.push('\\end{enumerate}');
+    } else if (openList === 'itemize') {
+      out.push('\\end{itemize}');
+    }
+    openList = null;
+  };
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const trimmed = rawLines[i].trim();
+
+    if (trimmed === '') {
+      closeList();
+      if (out.length > 0 && out[out.length - 1] !== '') {
+        out.push('');
+      }
+      continue;
+    }
+
+    // Fenced code block ``` ... ```
+    if (trimmed.startsWith('```')) {
+      closeList();
+      const codeLines: string[] = [];
+      let j = i + 1;
+      while (j < rawLines.length && !rawLines[j].trim().startsWith('```')) {
+        codeLines.push(rawLines[j]);
+        j++;
+      }
+      out.push('\\begin{quote}\\small');
+      out.push('\\begin{verbatim}');
+      out.push(codeLines.join('\n'));
+      out.push('\\end{verbatim}');
+      out.push('\\end{quote}');
+      i = j;
+      continue;
+    }
+
+    // Standalone display math block $$ ... $$
+    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length >= 4) {
+      closeList();
+      const inner = replaceUnicodeForMath(sanitizeLatexFragment(trimmed.slice(2, -2).trim()));
+      out.push(`\\[\n${inner}\n\\]`);
+      continue;
+    }
+
+    // Multi-line display math block
+    if (trimmed === '$$') {
+      closeList();
+      const mathLines: string[] = [];
+      let j = i + 1;
+      while (j < rawLines.length && rawLines[j].trim() !== '$$') {
+        mathLines.push(rawLines[j]);
+        j++;
+      }
+      const inner = replaceUnicodeForMath(sanitizeLatexFragment(mathLines.join('\n').trim()));
+      out.push(`\\[\n${inner}\n\\]`);
+      i = j;
+      continue;
+    }
+
+    // Numbered list item: "1. ..."
+    const numMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (numMatch) {
+      if (openList === 'itemize') closeList();
+      if (openList !== 'enumerate') {
+        out.push('\\begin{enumerate}[label=\\textbf{\\arabic*.}, leftmargin=*, itemsep=0.25em, topsep=0.3em]');
+        openList = 'enumerate';
+      }
+      out.push(`  \\item ${formatInlineBukMarkdown(numMatch[1])}`);
+      continue;
+    }
+
+    // Bullet list item: "- ..." or "• ..."
+    const bulletMatch = trimmed.match(/^[-•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (openList === 'enumerate') closeList();
+      if (openList !== 'itemize') {
+        out.push('\\begin{itemize}[leftmargin=*, itemsep=0.2em, topsep=0.25em]');
+        openList = 'itemize';
+      }
+      out.push(`  \\item ${formatInlineBukMarkdown(bulletMatch[1])}`);
+      continue;
+    }
+
+    // Regular text line
+    closeList();
+    out.push(formatInlineBukMarkdown(trimmed));
+  }
+
+  closeList();
+  return out.join('\n');
 }
 
 const DISPLAY_MATH_ENV_RE = /^\\begin\{(gather|align|equation|multline|flalign|alignat)\*?\}/;
@@ -558,13 +752,19 @@ function formatQamConstellationTikz(qam: QamConstellationJSON): string {
 function formatExamTableLatex(table: ExamTableJSON): string {
   const cols = table.headers.length;
   const colSpec = `|${Array.from({ length: cols }, () => 'c').join('|')}|`;
+  const isWide = cols >= 6;
+  const emptyCellWidth = isWide ? '0.72cm' : '1.05cm';
   const out: string[] = [];
   if (table.caption) {
     out.push(escapeLatexText(htmlToLatex(table.caption)));
     out.push('');
   }
   out.push('\\begin{center}');
-  out.push('{\\renewcommand{\\arraystretch}{1.65}');
+  out.push(
+    isWide
+      ? '{\\small\\setlength{\\tabcolsep}{4.5pt}\\renewcommand{\\arraystretch}{1.5}'
+      : '{\\renewcommand{\\arraystretch}{1.65}',
+  );
   out.push(`\\begin{tabular}{${colSpec}}`);
   out.push('\\hline');
   out.push(
@@ -572,7 +772,7 @@ function formatExamTableLatex(table: ExamTableJSON): string {
   );
   for (const row of table.rows) {
     const cells = row.map((cell) => {
-      if (!cell || cell.trim() === '') return '\\hspace{1.05cm}';
+      if (!cell || cell.trim() === '') return `\\hspace{${emptyCellWidth}}`;
       return escapeLatexText(htmlToLatex(cell));
     });
     out.push(cells.join(' & ') + ' \\\\ \\hline');
@@ -687,7 +887,7 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
     const safeTitle = escapeLatexText(rawTitle);
 
     lines.push(
-      `\\Needspace{8\\baselineskip}\\vspace{0.2cm}\\noindent{\\large\\textbf{Aufgabe ${idx + 1}\\quad ${safeTitle}}} \\hfill {\\small(${item.maxPoints}\\,Punkte)}\\par\\medskip`,
+      `\\Needspace{10\\baselineskip}\\vspace{0.25cm}\\noindent{\\large\\textbf{Aufgabe ${idx + 1}\\quad ${safeTitle}}} \\hfill {\\small\\textbf{(${item.maxPoints}\\,Punkte)}}\\\\[-0.15em]{\\color{black!30}\\rule{\\linewidth}{0.5pt}}\\par\\medskip`,
     );
 
     if (!task) {
@@ -696,8 +896,37 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
       return;
     }
 
+    const isBukProof = Boolean(task.proofTask);
+
     if (task.prompt) {
-      lines.push(escapeLatexText(htmlToLatex(task.prompt)));
+      lines.push(isBukProof ? formatBukMarkdownToLatex(task.prompt) : escapeLatexText(htmlToLatex(task.prompt)));
+      lines.push('');
+    }
+
+    if (task.proofTask?.problemBoxes && task.proofTask.problemBoxes.length > 0) {
+      for (const box of task.proofTask.problemBoxes) {
+        lines.push('\\begin{center}');
+        lines.push('\\fbox{\\begin{minipage}{0.94\\linewidth}\\vspace{0.15em}');
+        lines.push(`{\\textbf{${formatInlineBukMarkdown(box.name)}}}\\\\[0.25em]`);
+        lines.push(`\\textbf{Eingabe:} ${formatInlineBukMarkdown(box.input)}\\\\[0.15em]`);
+        lines.push(`\\textbf{Frage:} ${formatInlineBukMarkdown(box.question)}`);
+        if (box.note) {
+          lines.push(`\\\\[0.2em]{\\small\\textit{${formatInlineBukMarkdown(box.note)}}}`);
+        }
+        lines.push('\\vspace{0.15em}\\end{minipage}}');
+        lines.push('\\end{center}');
+        lines.push('');
+      }
+    }
+
+    if (task.proofTask?.codeBlock) {
+      const codeLines = task.proofTask.codeBlock.split('\n').length;
+      lines.push(`\\Needspace{${Math.min(codeLines + 3, 26)}\\baselineskip}`);
+      lines.push('\\begin{quote}\\small');
+      lines.push('\\begin{verbatim}');
+      lines.push(task.proofTask.codeBlock);
+      lines.push('\\end{verbatim}');
+      lines.push('\\end{quote}');
       lines.push('');
     }
 
@@ -770,8 +999,8 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
 
     // Inline solution directly underneath each task when includeSolutions is true
     if (includeSolutions) {
-      lines.push('\\vspace{0.25cm}');
-      lines.push('\\noindent\\rule{\\linewidth}{0.3pt}\\par\\smallskip');
+      lines.push('\\vspace{0.2cm}');
+      lines.push('\\noindent{\\color{blue!40!black!25}\\rule{\\linewidth}{0.35pt}}\\par\\smallskip');
       lines.push(`{\\bfseries\\color{blue!65!black} L\\"osung zu Aufgabe ${idx + 1}:}\\par\\smallskip`);
 
       if (task.answer && task.answer.trim().length > 0 && task.lineCode?.mode !== 'encode') {
@@ -813,9 +1042,28 @@ export function buildExamLatexDocument(payload: PdfExportPayload): string {
 
       if (task.explanation && task.explanation.length > 0) {
         for (const step of task.explanation) {
-          lines.push(escapeLatexText(htmlToLatex(step)));
+          lines.push(isBukProof ? formatBukMarkdownToLatex(step) : escapeLatexText(htmlToLatex(step)));
           lines.push('');
         }
+      }
+
+      if (task.proofTask?.solutionCodeBlock) {
+        lines.push('\\begin{quote}\\small');
+        lines.push('\\begin{verbatim}');
+        lines.push(task.proofTask.solutionCodeBlock);
+        lines.push('\\end{verbatim}');
+        lines.push('\\end{quote}');
+        lines.push('');
+      }
+
+      if (task.proofTask?.solutionTable) {
+        lines.push(
+          formatExamTableLatex({
+            headers: task.proofTask.solutionTable.headers,
+            rows: task.proofTask.solutionTable.rows,
+          }),
+        );
+        lines.push('');
       }
 
       lines.push('\\vspace{0.75cm}');

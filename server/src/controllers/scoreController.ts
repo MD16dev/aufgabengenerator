@@ -100,6 +100,15 @@ const TASK_TYPE_NAMES: Record<string, string> = {
   datkom_l4_tcp_flow_control: 'TCP Flusskontrolle (Sliding Window)',
   datkom_l4_checksum: 'Internet-Prüfsumme (UDP/TCP)',
   datkom_flashcards: 'DatKom Karteikarten',
+  buk_knowledge: 'BuK Wissensfragen & Definitionen',
+  buk_proof_rice: 'Beweise: Satz von Rice & Entscheidbarkeit',
+  buk_proof_reductions: 'Beweise: Reduktionen (≤ₘ) & Semi-Entscheidbarkeit',
+  buk_proof_tm_ram: 'Beweise: TM, RAM, Kostenmaße & Diagonalisierung',
+  buk_proof_loop_while: 'Beweise: LOOP, WHILE, Ackermann & Turing-Mächtigkeit',
+  buk_proof_pcp: 'Beweise: PCP & Kontextfreie Grammatiken',
+  buk_proof_np_membership: 'Beweise: P, NP, Zertifikate & Cook-Levin',
+  buk_proof_np_reductions: 'Beweise: NP-Vollständigkeit & Reduktionen (≤ₚ)',
+  buk_proof_classification: 'Beweise: Komplexitäts-Tabellen & Approximation',
 };
 
 /**
@@ -127,6 +136,7 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
     const isLinAlg = taskTypeId.startsWith('lin_alg') || taskTypeId.startsWith('calc_');
     const isDSAL = taskTypeId.startsWith('dsal_');
     const isDatkom = taskTypeId.startsWith('datkom_');
+    const isBuk = taskTypeId.startsWith('buk_');
 
     const taskType = await prisma.taskType.upsert({
       where: { id: taskTypeId },
@@ -140,6 +150,8 @@ export const solveTask = async (req: AuthenticatedRequest, res: Response, next: 
           ? 'Algorithmen & Datenstrukturen'
           : isDatkom
           ? 'Datenkommunikation'
+          : isBuk
+          ? 'Berechenbarkeit und Komplexität'
           : taskTypeId.startsWith('os')
           ? 'Betriebssysteme'
           : 'Allgemein'

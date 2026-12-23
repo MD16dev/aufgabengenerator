@@ -5,7 +5,7 @@ import { buildExamPlan, gradeFromPercentage, ExamPlanItem } from '../services/ex
 import { getExamLeaderboard } from '../services/exam/examLeaderboard';
 import { compileExamToPdf } from '../services/exam/examPdfService';
 
-const VALID_MODULES = ['lin_alg', 'algo_struct', 'datkom', 'os', 'formal_sys'];
+const VALID_MODULES = ['lin_alg', 'algo_struct', 'datkom', 'buk', 'os', 'formal_sys'];
 const VALID_DURATIONS = [20, 30, 45, 60, 90, 120, 180];
 
 /**
@@ -129,6 +129,7 @@ const MODULE_LABELS: Record<string, string> = {
   lin_alg: 'Lineare Algebra',
   algo_struct: 'Algorithmen & Datenstrukturen',
   datkom: 'Datenkommunikation',
+  buk: 'Berechenbarkeit und Komplexität (BuK)',
   os: 'Betriebssysteme (BUS)',
   formal_sys: 'Formale Systeme (FOSAP)',
 };

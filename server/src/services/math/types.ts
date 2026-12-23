@@ -85,6 +85,24 @@ export interface TaskData {
   examTitle?: string;
   /** Optional scratch/intermediate input fields shown above the main answer input (e.g., CDM). */
   intermediateFields?: IntermediateFieldJSON[];
+  /** Optional self-check proof / knowledge payload (used by BuK module). */
+  proofTask?: {
+    id: string;
+    title: string;
+    topic: string;
+    difficulty: 'Basis' | 'Klausur' | 'Knifflig';
+    sourceKind: 'original' | 'generated';
+    sourceLabel: string;
+    statement: string;
+    problemBoxes?: { name: string; input: string; question: string; note?: string }[];
+    codeBlock?: string;
+    table?: { headers: string[]; rows: string[][] };
+    hints: string[];
+    solutionSteps: string[];
+    solutionCodeBlock?: string;
+    solutionTable?: { headers: string[]; rows: string[][] };
+    commonPitfalls?: string[];
+  };
 }
 
 export interface LineCodeJSON {
